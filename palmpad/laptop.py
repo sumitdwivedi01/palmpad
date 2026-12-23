@@ -6,10 +6,10 @@ import asyncio
 import hmac
 import json
 import logging
-import socket
 
 from .connections import Phone
 from .keyboard import Keyboard
+from .network import local_name
 from .pad import Pad
 from .platforms import NotReady, Platform
 from .protocol import VERSION, ProtocolError
@@ -97,7 +97,7 @@ class Laptop:
             return
         self.pad.new_phone()
         log.info("Phone connected from %s", phone.remote)
-        await phone.send_json({"t": "ready", "name": socket.gethostname(), "os": self._system})
+        await phone.send_json({"t": "ready", "name": local_name(), "os": self._system})
 
         while True:
             try:

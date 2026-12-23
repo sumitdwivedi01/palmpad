@@ -20,6 +20,8 @@ def adapter(name, *addresses):
           adapter("VirtualBox Host-Only Ethernet Adapter", "192.168.56.1"),
           adapter("Ethernet", "169.254.3.4")], "10.1.1.1", ["10.1.1.1"]),
         ([adapter("wg0", "10.9.0.2")], "10.9.0.2", ["10.9.0.2"]),
+        ([adapter("Wi-Fi", "10.1.1.1"), adapter("Microsoft Wi-Fi Direct Virtual Adapter #2", "192.168.137.1")],
+         "10.1.1.1", ["10.1.1.1", "192.168.137.1"]),
         ([], None, []),
     ],
 )  # fmt: skip
@@ -27,6 +29,12 @@ def test_addresses_a_phone_can_reach(monkeypatch, adapters, main, expected):
     monkeypatch.setattr(network.ifaddr, "get_adapters", lambda: adapters)
     monkeypatch.setattr(network, "_main_address", lambda: main)
     assert network.local_addresses() == expected
+
+
+@pytest.mark.parametrize("name", ["Sams-MacBook.local", "Sams-MacBook", "Sams-MacBook.fritz.box"])
+def test_name_has_no_ending(monkeypatch, name):
+    monkeypatch.setattr(network.socket, "gethostname", lambda: name)
+    assert network.local_name() == "Sams-MacBook"
 
 
 def test_real_network_does_not_crash():

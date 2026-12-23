@@ -1,4 +1,4 @@
-"""Finds the addresses a phone can reach this laptop at."""
+"""What a phone can reach this laptop by: its addresses and its name."""
 
 from __future__ import annotations
 
@@ -9,9 +9,17 @@ import ifaddr
 
 # Networks between this laptop and its own virtual machines, containers and VPNs.
 VIRTUAL = (
-    "docker", "br-", "veth", "virbr", "lxc", "lxd", "tun", "tap", "wg", "utun", "bridge",
+    "docker", "br-", "veth", "virbr", "lxc", "lxd", "tun", "tap", "wg", "utun",
     "vethernet", "virtualbox", "vmware", "hyper-v", "wsl", "tailscale", "zerotier",
 )  # fmt: skip
+
+# Windows calls its own hotspot this. A phone may well be connected to that.
+HOTSPOT = "wi-fi direct"
+
+
+def local_name() -> str:
+    """The first part of the laptop's name. Macs and some routers add more to it."""
+    return socket.gethostname().partition(".")[0]
 
 
 def local_addresses() -> list[str]:
@@ -19,7 +27,8 @@ def local_addresses() -> list[str]:
     addresses = []
     for adapter in ifaddr.get_adapters():
         names = f"{adapter.nice_name} {adapter.name}".lower()
-        if any(name.startswith(VIRTUAL) for name in names.split()) or "virtual" in names:
+        virtual = "virtual" in names or any(name.startswith(VIRTUAL) for name in names.split())
+        if virtual and HOTSPOT not in names:
             continue
         addresses += [ip.ip for ip in adapter.ips if ip.is_IPv4 and _reachable(ip.ip)]
 

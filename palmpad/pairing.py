@@ -6,10 +6,11 @@ web/link.js reads it.
 
 from __future__ import annotations
 
-import socket
 from urllib.parse import urlencode
 
 import segno
+
+from .network import local_name
 
 WEBSITE = "https://palmpad.vercel.app/app/"
 
@@ -20,7 +21,7 @@ def website_link(key: str, fingerprint: str, addresses: list[str], port: int) ->
         "f": fingerprint,
         "a": ",".join(addresses),
         "p": port,
-        "n": socket.gethostname(),
+        "n": local_name(),
     }
     return f"{WEBSITE}#{urlencode(fields, safe=',')}"
 
