@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Contacts, MM_PER_PX } from "../palmpad/web/contacts.js";
+import { Contacts, MM_PER_PX } from "../../palmpad/web/contacts.js";
 
 const REST = 600; // palm rest starts here, in px
 const px = (mm) => mm / MM_PER_PX;

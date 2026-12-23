@@ -7,36 +7,30 @@ import json
 import pytest
 from aiortc import RTCConfiguration, RTCPeerConnection, RTCSessionDescription
 
-from palmpad import config
-from palmpad.direct import DirectEndpoint, fingerprint, ice_password, load_certificate
+from palmpad.connections.direct import (
+    DirectEndpoint,
+    fingerprint,
+    ice_password,
+    load_certificate,
+)
+from palmpad.laptop import Laptop
+from palmpad.network import local_addresses
 from palmpad.protocol import VERSION, Contact, Frame, encode_frame
-from palmpad.server import Laptop
-
-from .fake_kernel import FakeKernel, FakeKeyboard
+from palmpad.store import Store
 
 KEY = "correct-horse-battery-staple"
 
 
 class Setup:
-    def __init__(self):
-        self.pads, self.keyboards = [], []
+    pass
 
 
 @pytest.fixture
-async def laptop(tmp_path, monkeypatch):
-    monkeypatch.setattr(config, "CONFIG_DIR", tmp_path)
+async def laptop(tmp_path, platform):
     setup = Setup()
-
-    def pad(x, y):
-        setup.pads.append(FakeKernel(x, y))
-        return setup.pads[-1]
-
-    def keyboard():
-        setup.keyboards.append(FakeKeyboard())
-        return setup.keyboards[-1]
-
-    setup.pem = config.identity()
-    laptop = Laptop(KEY, pad, keyboard)
+    setup.pads, setup.keyboards = platform.pads, platform.keyboards
+    setup.pem = Store(tmp_path).identity()
+    laptop = Laptop(KEY, platform)
     transport, endpoint = await asyncio.get_running_loop().create_datagram_endpoint(
         lambda: DirectEndpoint(KEY, load_certificate(setup.pem), laptop.serve),
         local_addr=("0.0.0.0", 0),
@@ -63,7 +57,7 @@ class Browser:
     async def connect(self, timeout=5):
         await self.peer.setLocalDescription(await self.peer.createOffer())
         digest = base64.urlsafe_b64decode(self.print + "=")
-        address = config.local_addresses()[0]
+        address = local_addresses()[0]
         await self.peer.setRemoteDescription(RTCSessionDescription(type="answer", sdp="\r\n".join([
             "v=0", "o=- 1 1 IN IP4 127.0.0.1", "s=-", "t=0 0", "a=ice-lite", "a=group:BUNDLE 0",
             "m=application 9 UDP/DTLS/SCTP webrtc-datachannel", "c=IN IP4 0.0.0.0", "a=mid:0",
@@ -89,7 +83,7 @@ async def test_touch_and_typing(laptop):
     browser.touch.send(encode_frame(Frame(10, 0, (Contact(0, 100, 200),), 1)))
     browser.control.send(json.dumps({"t": "text", "s": "hi", "b": 0}))
     await asyncio.sleep(0.2)
-    assert laptop.pads[0].frames[-1][1] == {0: (100, 200)}
+    assert laptop.pads[0].fingers == {0: (100, 200)}
     assert laptop.keyboards[0].text == "hi"
 
     await browser.peer.close()
@@ -127,10 +121,3 @@ async def test_junk_is_ignored(laptop):
     for junk in (b"", b"\x00", b"\x00\x01" + bytes(18), b"\x16" * 40, b"\xff" * 1200):
         laptop.endpoint.datagram_received(junk, ("127.0.0.1", 9))
     assert not laptop.endpoint._links
-
-
-def test_identity_is_permanent_and_private(tmp_path, monkeypatch):
-    monkeypatch.setattr(config, "CONFIG_DIR", tmp_path)
-    first = config.identity()
-    assert config.identity() == first
-    assert (tmp_path / "identity.pem").stat().st_mode & 0o777 == 0o600

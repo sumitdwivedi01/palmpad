@@ -1,41 +1,65 @@
-import string
+import asyncio
 
-from palmpad.keyboard import CHARACTERS, KEYS, strokes
+import pytest
 
-from .fake_kernel import FakeKeyboard
-from palmpad.touchpad import EV_KEY, EV_SYN
-
-
-def typed(text):
-    keyboard = FakeKeyboard()
-    for step in strokes(text):
-        keyboard.emit([*((EV_KEY, *change) for change in step), (EV_SYN, 0, 0)], 0)
-    assert not keyboard.held
-    return keyboard
+from palmpad.keyboard import MAX_BACKSPACES, MAX_TEXT, Keyboard
+from palmpad.keys import KEY_NAMES, Step, tap
 
 
-def test_every_ascii_character():
-    text = string.ascii_letters + string.digits + string.punctuation + " \n\t"
-    assert set(text) == set(CHARACTERS)
-    assert typed(text).text == text
+@pytest.fixture
+async def keyboard(platform):
+    keyboard = Keyboard(platform.open_keyboard)
+    keyboard.open()
+    keyboard.device = platform.keyboards[0]
+    yield keyboard
+    keyboard.close()
 
 
-def test_typographic_characters_become_plain():
-    assert typed("“Don’t” – wait…\u00a0ok\r\n").text == '"Don\'t" - wait... ok\n'
+async def settle(keyboard):
+    while not keyboard._queue.empty():
+        await asyncio.sleep(0.01)
+    await asyncio.sleep(0.01)
 
 
-def test_other_languages_use_code_entry():
-    log = typed("न").log
-    pressed = [name for name, down in log if down]
-    assert pressed == [
-        "ControlLeft", "ShiftLeft", "KeyU", "Digit9", "Digit2", "Digit8", "Space"
+async def test_typographic_characters_become_plain(keyboard):
+    keyboard.text("“Don’t” – wait…\u00a0ok\r\n")
+    await settle(keyboard)
+    assert keyboard.device.text == '"Don\'t" - wait... ok\n'
+
+
+async def test_corrections_erase_first(keyboard):
+    keyboard.text("Helo")
+    keyboard.text("lo", backspaces=1)
+    await settle(keyboard)
+    assert keyboard.device.text == "Hello"
+
+
+async def test_huge_requests_are_cut(keyboard):
+    keyboard.text("x" * 5000, backspaces=5000)
+    assert keyboard._queue.qsize() == 2 * MAX_BACKSPACES + MAX_TEXT
+
+
+async def test_repeated_and_unknown_keys_do_nothing(keyboard):
+    for name, down in (("KeyA", True), ("KeyA", True), ("Power", True), ("KeyB", False), ("KeyA", False)):
+        keyboard.key(name, down)
+    await settle(keyboard)
+    assert keyboard.device.log == [("KeyA", True), ("KeyA", False)]
+
+
+async def test_letting_go_releases_the_last_key_first(keyboard):
+    for name in ("ControlLeft", "AltLeft", "KeyT"):
+        keyboard.key(name, True)
+    await settle(keyboard)
+    keyboard.let_go()
+    assert [name for name, down in keyboard.device.log if not down] == ["KeyT", "AltLeft", "ControlLeft"]
+
+
+def test_tap_wraps_the_key_in_its_modifiers():
+    assert tap("KeyA", "ShiftLeft") == [
+        Step((("ShiftLeft", True),)), Step((("KeyA", True),)),
+        Step((("KeyA", False),)), Step((("ShiftLeft", False),)),
     ]  # fmt: skip
 
 
-def test_control_characters_are_dropped():
-    assert strokes("\x00\x1b\x7f") == []
-
-
 def test_no_key_can_switch_the_laptop_off():
-    dangerous = {116, 142, 205}  # power, sleep, suspend
-    assert not dangerous & set(KEYS.values())
+    assert not {"Power", "Sleep", "WakeUp", "Suspend"} & KEY_NAMES

@@ -2,7 +2,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from palmpad.__main__ import WEBSITE
+from palmpad.pairing import WEBSITE
 
 ROOT = Path(__file__).parent.parent
 

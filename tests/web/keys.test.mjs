@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
-import { KeyLogic, LAYERS, TYPING_KEYS } from "../palmpad/web/keys.js";
-import { parsePairing } from "../palmpad/web/link.js";
-import { difference } from "../palmpad/web/typing.js";
+import { KeyLogic, LAYERS, TYPING_KEYS } from "../../palmpad/web/keys.js";
+import { parsePairing } from "../../palmpad/web/link.js";
+import { difference } from "../../palmpad/web/typing.js";
 
 const CTRL = { code: "ControlLeft", sticky: true };
 const SHIFT = { code: "ShiftLeft", sticky: true };
@@ -76,7 +76,7 @@ test("everything is released when the screen closes", () => {
 });
 
 test("the laptop knows every key on the phone", () => {
-  const python = "from palmpad.keyboard import KEYS; print(*KEYS)";
+  const python = "from palmpad.keys import KEY_NAMES; print(*KEY_NAMES)";
   const known = new Set(execFileSync("python3", ["-c", python], { encoding: "utf8" }).trim().split(" "));
   const shown = [...Object.values(LAYERS).flat(2), ...TYPING_KEYS].filter((k) => k.code);
   assert.deepEqual(shown.filter((k) => !known.has(k.code)), []);

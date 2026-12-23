@@ -2,22 +2,28 @@ import random
 
 import pytest
 
-from palmpad.protocol import BUTTON_LEFT, Contact, Frame, ProtocolError, decode_frame, encode_frame
-from palmpad.touchpad import BTN_LEFT, TAP_SAFE_NS, Touchpad
+from palmpad.platforms.linux.evdev import BTN_LEFT
+from palmpad.platforms.linux.touchpad import TAP_SAFE_NS, LinuxTouchpad
+from palmpad.protocol import BUTTON_LEFT, Contact, Frame
 
-from .fake_kernel import FakeKernel
+from .fake_kernel import FakeMouseDevice, FakePadDevice
 
 MS = 1_000_000
 
 
 @pytest.fixture
 def kernel():
-    return FakeKernel()
+    return FakePadDevice()
 
 
 @pytest.fixture
-def pad(kernel):
-    return Touchpad(kernel, kernel.max_x, kernel.max_y)
+def mouse():
+    return FakeMouseDevice()
+
+
+@pytest.fixture
+def pad(kernel, mouse):
+    return LinuxTouchpad(kernel, mouse, kernel.max_x, kernel.max_y)
 
 
 def frame(*contacts, buttons=0):
@@ -62,9 +68,9 @@ def test_cancel_waits_until_it_cannot_be_a_tap(pad, kernel):
     pad.apply(frame(), 40 * MS)
     assert kernel.fingers, "lifted too early: libinput would click"
     assert kernel.frames[-1][1] == {0: (10, 10)}, "a cancelled finger must not move"
-    due = pad.next_release_ns()
+    due = pad.next_wake_ns()
     assert due == 1 * MS + TAP_SAFE_NS
-    pad.expire(due)
+    pad.wake(due)
     assert not kernel.fingers and not pad.active
 
 
@@ -81,12 +87,12 @@ def test_same_id_can_return_while_the_cancelled_one_waits(pad, kernel):
     assert kernel.frames[-1][1] == {0: (10, 10), 1: (700, 700)}
 
 
-def test_disconnect_releases_button_and_fingers(pad, kernel):
+def test_disconnect_releases_button_and_fingers(pad, kernel, mouse):
     pad.apply(frame((1, 10, 10), buttons=BUTTON_LEFT), 1 * MS)
-    assert BTN_LEFT in kernel.keys
-    pad.release_all(20 * MS)
-    assert BTN_LEFT not in kernel.keys
-    pad.expire(pad.next_release_ns())
+    assert BTN_LEFT in mouse.buttons
+    pad.let_go(20 * MS)
+    assert not mouse.buttons
+    pad.wake(pad.next_wake_ns())
     assert not kernel.fingers
 
 
@@ -95,7 +101,7 @@ def test_out_of_range_positions_are_clamped(pad, kernel):
     assert kernel.frames[-1][1] == {0: (kernel.max_x, kernel.max_y)}
 
 
-def test_random_input_never_breaks_the_rules(pad, kernel):
+def test_random_input_never_breaks_the_rules(pad, kernel, mouse):
     rng = random.Random(4)
     now = 0
     for _ in range(20_000):
@@ -104,32 +110,11 @@ def test_random_input_never_breaks_the_rules(pad, kernel):
         contacts = [(i, rng.randrange(65536), rng.randrange(65536), rng.random() < 0.1) for i in ids]
         action = rng.random()
         if action < 0.02:
-            pad.release_all(now)
+            pad.let_go(now)
         elif action < 0.1:
-            pad.expire(now)
+            pad.wake(now)
         else:
             pad.apply(frame(*contacts, buttons=rng.randrange(4)), now)
-    pad.release_all(now)
-    pad.expire(now + TAP_SAFE_NS)
-    assert not kernel.fingers and not kernel.keys
-
-
-def test_frame_round_trip():
-    original = Frame(123456, 1, (Contact(3, 10, 65535), Contact(4, 0, 1, True)), 65535)
-    assert decode_frame(encode_frame(original)) == original
-
-
-@pytest.mark.parametrize(
-    "data",
-    [
-        b"",
-        b"\x01\x00\x00",
-        b"\x02" + bytes(8),
-        b"\x01\x02" + bytes(7) + bytes(6),
-        b"\x01\x02" + bytes(7) + bytes(12),  # same id twice
-        b"\x01\xff" + bytes(7) + bytes(255 * 6),
-    ],
-)
-def test_bad_frames_are_rejected(data):
-    with pytest.raises(ProtocolError):
-        decode_frame(data)
+    pad.let_go(now)
+    pad.wake(now + TAP_SAFE_NS)
+    assert not kernel.fingers and not kernel.keys and not mouse.buttons

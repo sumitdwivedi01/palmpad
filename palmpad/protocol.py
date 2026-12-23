@@ -16,7 +16,7 @@ x and y are in 1/UNITS_PER_MM millimetres. Everything else is JSON:
              {"t": "key", "k": "KeyA", "d": true}
              {"t": "text", "s": "typed text", "b": backspaces to send first}
              {"t": "ping", "c": anything}
-    laptop   {"t": "ready", "name": ...}
+    laptop   {"t": "ready", "name": ..., "os": "linux" | "windows" | "macos"}
              {"t": "pong", "c": the same}
              {"t": "bye", "why": "key" | "replaced" | "hello" | "version" | "touchpad"}
 """

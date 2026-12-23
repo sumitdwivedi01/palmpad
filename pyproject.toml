@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "palmpad"
+description = "Use your phone as your laptop's touchpad and keyboard"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Sumit Dwivedi", email = "sumitdwivedi056@gmail.com" }]
+dynamic = ["version"]
+dependencies = [
+  "aiohttp>=3.13,<4",
+  "aiortc==1.18.*", # connections/direct.py uses internals of this version
+  "cryptography>=44",
+  "ifaddr>=0.2",
+  "segno>=1.6,<2",
+]
+
+[project.urls]
+Homepage = "https://palmpad.vercel.app/"
+Source = "https://github.com/sumitdwivedi01/palmpad"
+
+[project.scripts]
+palmpad = "palmpad.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=1"]
+
+[tool.hatch.version]
+path = "palmpad/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["palmpad"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]

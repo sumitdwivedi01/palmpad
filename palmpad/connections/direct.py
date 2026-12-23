@@ -18,7 +18,7 @@ because the laptop's side never changes:
   key in its first message, inside the encrypted channel.
 
 DTLS and SCTP themselves come from aiortc. This file uses some of its internals,
-which is why requirements.txt pins the version.
+which is why pyproject.toml pins the version.
 """
 
 from __future__ import annotations

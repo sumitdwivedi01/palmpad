@@ -3,8 +3,8 @@
 Wi-Fi delivers touch frames in bursts: three frames made 8 ms apart can arrive
 within the same millisecond. libinput works out finger speed from event times,
 so arrival times would make the pointer lurch, and fast bursts get discarded as
-hardware "jumps". The kernel lets uinput callers supply their own timestamps, so
-we rebuild the phone's original spacing here.
+hardware "jumps". Every system lets us say when an input happened, so we rebuild the
+phone's original spacing here.
 
 The packet with the smallest (arrival - sent) difference is the one that was
 delayed least, so that minimum is the best estimate of the clock offset. It is
@@ -12,6 +12,12 @@ taken over a sliding window because the two clocks drift apart slowly.
 """
 
 from __future__ import annotations
+
+import time
+
+# The finest steady clock everywhere. On Linux it is the clock the kernel uses for
+# input events; time.monotonic_ns() can advance in steps of 16 ms on Windows.
+now_ns = time.perf_counter_ns
 
 WINDOW_NS = 5_000_000_000
 TICK_NS = 100_000  # phone time unit: 0.1 ms
