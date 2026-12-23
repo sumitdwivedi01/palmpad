@@ -7,9 +7,10 @@ The laptop sees a real multitouch touchpad, not a remote-controlled mouse. Tap,
 scroll, pinch and three- or four-finger swipes do whatever your built-in
 touchpad does, using the settings you already have.
 
-**Status:** working prototype for Linux. Nothing to install on the phone. Every
-gesture was checked on Ubuntu 26.04 (GNOME 50, Wayland) with simulated fingers;
-other desktops and individual phones are untested.
+**Status:** working prototype for Linux. Nothing to install on the phone. One-,
+two- and three-finger gestures were checked on Ubuntu 26.04 (GNOME 50, Wayland)
+with simulated fingers. Four-finger gestures, other desktops and real phones are
+untested.
 
 ## Start
 
