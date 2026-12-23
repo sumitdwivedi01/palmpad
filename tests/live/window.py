@@ -26,6 +26,9 @@ class Window:
             events, self._events = self._events, []
         return events
 
+    def start_typing(self):
+        """The remaining checks type text."""
+
     def run(self, script):
         """Opens the window, runs `script` in another thread, then closes."""
         raise NotImplementedError

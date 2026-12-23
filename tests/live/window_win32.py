@@ -21,6 +21,7 @@ user32.LoadCursorW.argtypes, user32.LoadCursorW.restype = [w.HINSTANCE, w.LPVOID
 for name in ("SetForegroundWindow", "BringWindowToTop", "SetFocus"):
     getattr(user32, name).argtypes = [w.HWND]
 user32.GetForegroundWindow.restype = w.HWND
+user32.GetKeyState.restype = ctypes.c_short  # negative while the key is down
 user32.GetWindowTextW.argtypes = [w.HWND, w.LPWSTR, ctypes.c_int]
 
 BUTTONS = {

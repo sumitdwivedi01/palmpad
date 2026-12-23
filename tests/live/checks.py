@@ -158,6 +158,7 @@ class Checks:
         self.hand.wait(50)
 
     def typing(self):
+        self.window.start_typing()
         self.window.take(0)
         for name, text in TEXTS.items():
             self.perform(self.keyboard.plan(text))

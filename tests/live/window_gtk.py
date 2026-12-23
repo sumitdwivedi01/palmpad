@@ -1,6 +1,7 @@
 """Linux. Needs GTK 4, so run it with the system's Python."""
 
 import threading
+import time
 
 import gi
 
@@ -22,15 +23,13 @@ class GtkWindow(Window):
 
     def _open(self, script):
         self._window = Gtk.ApplicationWindow(application=self._app, title="PalmPad check")
-        self._field = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD)
-        self._window.set_child(self._field)
-        self._field.get_buffer().set_text("PalmPad is testing. Please leave the laptop alone for 30 seconds.")
+        self._window.set_child(
+            Gtk.Label(label="PalmPad is testing.\nPlease leave the laptop alone for 30 seconds.")
+        )
         self._window.connect("notify::is-active", lambda w, _: self.log("active", on=w.is_active()))
         self._listen(self._window)
         self._window.fullscreen()
         self._window.present()
-        self._field.grab_focus()
-        self._insert = self._field.get_buffer().connect("insert-text", lambda _b, _i, t, _l: self.log("text", characters=t))
 
         def work():
             try:
@@ -39,6 +38,18 @@ class GtkWindow(Window):
                 GLib.idle_add(self._app.quit)
 
         threading.Thread(target=work, daemon=True).start()
+
+    def start_typing(self):
+        def show():
+            field = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD)
+            field.get_buffer().connect(
+                "insert-text", lambda _b, _i, text, _l: self.log("text", characters=text)
+            )
+            self._window.set_child(field)
+            field.grab_focus()
+
+        GLib.idle_add(show)
+        time.sleep(1.2)  # until input methods know about the field
 
     def _listen(self, window):
         motion = Gtk.EventControllerMotion()
