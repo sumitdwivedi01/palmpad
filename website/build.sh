@@ -10,5 +10,5 @@ cp -r palmpad/web dist/app
 # The offline copy gets a version made from its contents, so phones update exactly
 # when something changed.
 version=$(cat palmpad/web/* | sha256sum | cut -c1-12)
-sed -i "s/const VERSION = \"development\"/const VERSION = \"$version\"/" dist/app/sw.js
+sed "s/const VERSION = \"development\"/const VERSION = \"$version\"/" palmpad/web/sw.js >dist/app/sw.js
 grep -q "$version" dist/app/sw.js
