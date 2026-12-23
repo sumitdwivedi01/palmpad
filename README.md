@@ -12,9 +12,9 @@ to install on the phone. The story behind it is on
   key, or hold them.
 - **Phone typing.** Your phone's own keyboard, with autocorrect, voice and any language.
 
-**Status:** new on Windows and macOS. Every gesture is tested automatically on real
-machines with all three systems, but so far only the Linux touchpad has been used by hand
-from a phone. [What was tested how](docs/status.md)
+**Status:** new on Windows and macOS. Tapping, dragging, scrolling, pinching and typing are
+tested automatically on real machines with all three systems, but so far only the Linux
+touchpad has been used by hand from a phone. [What was tested how](docs/status.md)
 
 ## Install
 
@@ -51,7 +51,8 @@ What your system asks the first time:
 - **Windows:** whether PalmPad may use the network. Allow private *and* public networks,
   because Windows counts a phone's hotspot as public.
 - **macOS:** to allow Terminal under *Privacy & Security, Accessibility*. No program may
-  move the pointer without that.
+  move the pointer without that. It then applies to everything you start from Terminal, so
+  switch it off again if you stop using PalmPad.
 - **Linux:** the installer may ask for your password, to allow virtual input devices.
 
 | Option | What it does |
@@ -78,8 +79,9 @@ What your system asks the first time:
 
 ### Permission
 
-On Linux, PalmPad needs write access to `/dev/uinput`. The installer sets this up. To do
-it by hand, add this rule once and restart:
+On Linux, PalmPad needs write access to `/dev/uinput`. The installer sets this up. It lets
+every program you run create input devices, not only PalmPad. To do it by hand, add this
+rule once and restart:
 
 ```bash
 echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/70-palmpad.rules

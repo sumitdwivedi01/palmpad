@@ -146,6 +146,15 @@ def test_a_screen_that_refuses_input(windows):
     assert windows.devices[1].down == {0: (500, 100)}
 
 
+def test_losing_the_device_while_rejecting_a_palm(windows):
+    windows.pad.apply(frame((1, 40, 40)), MS)
+    windows.devices[0].time = 10**9
+    windows.pad.let_go(9 * MS)
+    assert len(windows.devices) == 1  # nothing to tell a new one
+    windows.pad.apply(frame((2, 40, 40)), 17 * MS)
+    assert windows.devices[1].down == {0: (100, 100)}
+
+
 def test_random_input_never_breaks_the_rules(windows):
     rng, now = random.Random(4), 0
     for _ in range(20_000):

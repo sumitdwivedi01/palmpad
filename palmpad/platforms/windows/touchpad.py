@@ -97,6 +97,8 @@ class SystemTouchpad:
         for flags in (ON_PAD, LIFTED):
             contacts = [(f.slot, f.x, f.y, flags) for f in rejected]
             self._inject([*contacts, *self._resting()], time_ns)
+            if self._device is None:
+                return  # a new one would not know these fingers
 
     def _inject(self, contacts: list[tuple[int, int, int, int]], time_ns: int) -> None:
         if not contacts:

@@ -80,7 +80,8 @@ class Keyboard:
         if changes:
             self._device.press(changes)
             if not self._device.repeats_itself:
-                self._choose_repeating(*changes[-1])
+                for name, down in changes:
+                    self._choose_repeating(name, down)
         if step.text:
             self._device.write(step.text)
 

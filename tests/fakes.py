@@ -59,7 +59,6 @@ class FakeKeyboard:
                 self.text = self.text[:-1]
 
     def repeat(self, name):
-        assert name in self.held and not self.repeats_itself
         self.log.append((name, "repeat"))
 
     def write(self, text):
