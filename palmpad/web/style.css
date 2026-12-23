@@ -230,6 +230,7 @@ input:focus-visible {
   min-height: 44px;
   border: 1px solid var(--line);
   border-radius: 10px;
+  background: var(--pad);
   color: inherit;
   text-decoration: none;
 }
