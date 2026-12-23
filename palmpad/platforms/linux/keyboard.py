@@ -76,12 +76,14 @@ class LinuxKeyboard:
     def _by_code(self, character: str) -> list[Step]:
         """Ctrl+Shift+U, the character's number, space. GTK programs, IBus and Fcitx
         understand this."""
-        steps = [Step(_CODE_ENTRY), *self._key("u", "KeyU")]
+        steps = [Step(_CODE_ENTRY), *tap(self._key("u", "KeyU"))]
         steps += [Step(tuple((name, False) for name, _ in reversed(_CODE_ENTRY))), _SETTLE]
         for digit in f"{ord(character):x}":
-            steps += self._key(digit, f"Digit{digit}")
+            # Without Shift, even where digits need it, as in France. GTK and IBus know
+            # that key means a digit here, and take letting go of Shift for the end.
+            steps += tap(self._key(digit, f"Digit{digit}"))
         return [*steps, *tap("Space"), _SETTLE]
 
-    def _key(self, character: str, usual: str) -> list[Step]:
-        ((key, modifiers), *_) = self._layout.get(character, ((usual, ()),))
-        return tap(key, *modifiers)
+    def _key(self, character: str, usual: str) -> str:
+        strokes = self._layout.get(character)
+        return strokes[0][0] if strokes else usual

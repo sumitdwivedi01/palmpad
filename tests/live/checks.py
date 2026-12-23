@@ -169,9 +169,9 @@ class Checks:
             got = typed(self.window.take(1))
             detail = "exact" if got == text else f"wanted {text!r}, got {got!r}"
             self.report(name, got == text, detail)
-        self.perform(tap("KeyA", "MetaLeft" if self.platform.name == "macos" else "ControlLeft"))
+        self.perform(tap("KeyC", "MetaLeft" if self.platform.name == "macos" else "ControlLeft"))
         keys = [data["key"] for kind, data in self.window.take() if kind == "shortcut"]
-        self.expect("shortcut", keys, ["a"])
+        self.expect("shortcut", keys, ["c"])
         self.perform(self.keyboard.plan("typing"))
         self.window.take(0)
         self.hand.glide([(15, 40)], [(35, 40)], 300, ease=True)

@@ -51,10 +51,8 @@ def test_other_layouts():
 
 @pytest.mark.parametrize("layout", [US, FRENCH])
 def test_characters_without_a_key_use_code_entry(layout):
-    shift = ["ShiftLeft"] if layout is FRENCH else []
     assert typed("ı", layout).pressed == [  # U+0131
-        "ControlLeft", "ShiftLeft", "KeyU",
-        *shift, "Digit1", *shift, "Digit3", *shift, "Digit1", "Space",
+        "ControlLeft", "ShiftLeft", "KeyU", "Digit1", "Digit3", "Digit1", "Space",
     ]  # fmt: skip
 
 

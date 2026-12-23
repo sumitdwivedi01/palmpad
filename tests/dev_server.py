@@ -2,7 +2,7 @@
 
     python -m tests.dev_server [linux|windows|macos]
 
-http://localhost:47802/#dev uses the WebSocket connection. /pairing gives the part
+http://localhost:47802/app/#dev uses the WebSocket connection. /pairing gives the part
 after "#" that makes the same page connect directly instead. /recorded shows what the
 laptop was told. The argument is the system the phone believes it controls.
 """
@@ -64,7 +64,7 @@ def main():
     app.on_startup.append(listen)
     app.router.add_get("/recorded", recorded)
     app.router.add_get("/pairing", pairing)
-    app.add_subapp("/", page_app(laptop.serve))
+    app.add_subapp("/app/", page_app(laptop.serve))
     web.run_app(app, host="127.0.0.1", port=PORT)
 
 
