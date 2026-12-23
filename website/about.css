@@ -410,6 +410,47 @@ input[type="range"] {
   font-size: 15px;
 }
 
+.systems {
+  margin: 10px 0 14px;
+  border-block: 1px solid var(--line);
+}
+
+.systems details:first-child summary {
+  padding-top: 15px;
+}
+
+.command {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0 12px;
+  padding: 10px 10px 10px 16px;
+  border-radius: 10px;
+  background: var(--pad);
+}
+
+code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.88em;
+  color: var(--text);
+}
+
+.command code {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.command button {
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
 /* Questions */
 details {
   border-top: 1px solid var(--line);

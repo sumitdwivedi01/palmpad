@@ -1,5 +1,7 @@
-// The phone and laptop at the top of the page. It shows the two ideas behind
-// PalmPad: moving is relative, like a touchpad, and the palm rest ignores touches.
+// The phone and laptop at the top of the page, and below, the install commands.
+//
+// The demo shows the two ideas behind PalmPad: moving is relative, like a touchpad,
+// and the palm rest ignores touches.
 
 const $ = (id) => document.getElementById(id);
 const phone = $("phone");
@@ -101,4 +103,29 @@ try {
   if (localStorage.getItem("palmpad-laptop")) $("open-app").hidden = false;
 } catch {
   // Storage is blocked. The button stays hidden.
+}
+
+// Open the instructions for the laptop this page is read on. On a phone all systems
+// stay as they are, because it says nothing about the laptop.
+function currentSystem() {
+  const { userAgent, platform, maxTouchPoints } = navigator;
+  if (/Android/.test(userAgent)) return null;
+  if (/Win/.test(platform)) return "windows";
+  if (/Mac/.test(platform) && maxTouchPoints < 2) return "macos"; // iPads say Mac too
+  return /Linux/.test(platform) ? "linux" : null;
+}
+
+const own = document.querySelector(`details[data-system="${currentSystem()}"]`);
+if (own) own.open = true; // the browser closes the others, which share its name
+
+for (const command of document.querySelectorAll(".command")) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "Copy";
+  button.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(command.querySelector("code").textContent);
+    button.textContent = "Copied";
+    setTimeout(() => (button.textContent = "Copy"), 1500);
+  });
+  command.append(button);
 }

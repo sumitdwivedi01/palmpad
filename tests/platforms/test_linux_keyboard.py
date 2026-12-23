@@ -64,15 +64,15 @@ def test_dead_keys():
 
 def test_a_desktop_that_takes_text_gets_it_in_parts():
     text = FakeTextDevice()
-    device = FakeKeyboardDevice(US | _FIXED)
-    keyboard = LinuxKeyboard(device, US | _FIXED, text)
-    for step in keyboard.plan("ok नमस्ते\x00!"):
+    device = FakeKeyboardDevice(FRENCH | _FIXED)
+    keyboard = LinuxKeyboard(device, FRENCH | _FIXED, text)
+    for step in keyboard.plan("a नमस्ते\x00 1â"):
         if step.keys:
             keyboard.press(list(step.keys))
         if step.text:
             keyboard.write(step.text)
-    assert device.text == "ok !"
-    assert text.written == ["नमस्", "ते"]
+    assert device.text == "a  1"
+    assert text.written == ["नमस्", "ते", "â"]
 
 
 def test_control_characters_are_dropped():

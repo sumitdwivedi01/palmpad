@@ -23,3 +23,11 @@ def test_build_is_complete():
         assert f'id="{anchor}"' in page
     assert site in (dist / "sitemap.xml").read_text()
     assert 'VERSION = "development"' not in (dist / "app/sw.js").read_text()
+
+
+def test_install_commands_match_the_installers():
+    page = (ROOT / "website/index.html").read_text()
+    for script in ("install.sh", "install.ps1"):
+        text = (ROOT / "website" / script).read_text()
+        command = re.search(r"^#   (.*palmpad\.vercel\.app/install.*)$", text, re.M)[1]
+        assert f"<code>{command}</code>" in page

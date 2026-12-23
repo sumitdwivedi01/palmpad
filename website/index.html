@@ -6,7 +6,7 @@
     <title>PalmPad: your phone as a laptop touchpad and keyboard</title>
     <meta
       name="description"
-      content="Use your phone as a wireless touchpad and keyboard for your Linux laptop, with a palm rest and your usual gestures. Scan a QR code and start, no app needed."
+      content="Use your phone as a wireless touchpad and keyboard for your Windows, Mac or Linux laptop, with a palm rest and your usual gestures. Scan a QR code and start."
     />
     <meta name="author" content="Sumit Dwivedi" />
     <link rel="canonical" href="https://palmpad.vercel.app/" />
@@ -39,9 +39,9 @@
         "name": "PalmPad",
         "url": "https://palmpad.vercel.app/",
         "image": "https://palmpad.vercel.app/share.png",
-        "description": "Turns a phone into a wireless touchpad and keyboard for a Linux laptop, with a palm rest and touchpad gestures.",
+        "description": "Turns a phone into a wireless touchpad and keyboard for a Windows, Mac or Linux laptop, with a palm rest and touchpad gestures.",
         "applicationCategory": "UtilitiesApplication",
-        "operatingSystem": "Linux",
+        "operatingSystem": "Windows 10, Windows 11, macOS, Linux",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
         "author": {
           "@type": "Person",
@@ -70,7 +70,7 @@
           <h1>Your phone is your laptop's touchpad</h1>
           <p>
             Rest your palm on the phone and move, scroll, swipe and type on your laptop from anywhere in
-            the room. Nothing to install on the phone.
+            the room. Works with Windows, Mac and Linux, and there's nothing to install on the phone.
           </p>
           <p class="actions">
             <a class="button" href="#get">Get PalmPad</a>
@@ -140,8 +140,9 @@
           <div>
             <dt>A real touchpad, not a remote mouse</dt>
             <dd>
-              Your laptop sees PalmPad as a touchpad. Scrolling, pinching and three-finger swipes work the
-              way you've already set them up.
+              Linux and Windows 11 see PalmPad as a touchpad, so scrolling, pinching and three-finger
+              swipes work the way you've already set them up. On a Mac, PalmPad brings the trackpad's
+              gestures itself.
             </dd>
           </div>
           <div>
@@ -172,12 +173,34 @@
         <h2>Get PalmPad</h2>
         <ol>
           <li>
-            <h3>Run it on your laptop</h3>
-            <p>
-              PalmPad needs a small program on the laptop. It's in early testing, so
-              <a href="mailto:sumitdwivedi056@gmail.com?subject=I%27d%20like%20to%20try%20PalmPad">email me</a>
-              and I'll send it to you.
-            </p>
+            <h3>Install it on your laptop</h3>
+            <div class="systems" id="systems">
+              <details name="system" data-system="windows" open>
+                <summary>Windows</summary>
+                <p>Open PowerShell from the Start menu and paste this:</p>
+                <div class="command"><code>irm https://palmpad.vercel.app/install.ps1 | iex</code></div>
+                <p>
+                  When you start PalmPad, Windows may ask about the network. Allow both private and public
+                  networks, because it counts a phone's hotspot as public.
+                </p>
+              </details>
+              <details name="system" data-system="macos">
+                <summary>Mac</summary>
+                <p>Open Terminal and paste this:</p>
+                <div class="command"><code>curl -fsSL https://palmpad.vercel.app/install.sh | sh</code></div>
+                <p>
+                  When you start PalmPad, macOS asks you to allow Terminal under Accessibility. Without that,
+                  no program may move the pointer or type.
+                </p>
+              </details>
+              <details name="system" data-system="linux">
+                <summary>Linux</summary>
+                <p>Open a terminal and paste this:</p>
+                <div class="command"><code>curl -fsSL https://palmpad.vercel.app/install.sh | sh</code></div>
+                <p>It may ask for your password once, for permission to add a virtual touchpad.</p>
+              </details>
+            </div>
+            <p>Then type <code>palmpad</code> to start it. To update it later, run the same line again.</p>
           </li>
           <li>
             <h3>Scan the code</h3>
@@ -196,8 +219,9 @@
           <details>
             <summary>Which laptops does it work with?</summary>
             <p>
-              Linux. It's tested on Ubuntu 26.04 with GNOME, and should work on other current Linux
-              desktops. Windows is planned. macOS isn't supported.
+              Windows 10 and 11, macOS, and Linux with any desktop. PalmPad finds out by itself which one
+              you have. I use it on Linux. Windows and Mac support is new and tested by automatic checks on
+              real machines, so if something feels off there, please tell me.
             </p>
           </details>
           <details>
@@ -224,13 +248,13 @@
           <details>
             <summary>When is it not the right choice?</summary>
             <p>
-              For games or precise drawing, use a mouse. The keyboard also expects your laptop to use a US
-              layout for now.
+              For games or precise drawing, use a mouse. And on Windows, it can't control programs that run
+              as administrator.
             </p>
           </details>
           <details>
             <summary>Is it free?</summary>
-            <p>Yes.</p>
+            <p>Yes, and the <a href="https://github.com/sumitdwivedi01/palmpad">code is public</a>.</p>
           </details>
         </div>
       </section>

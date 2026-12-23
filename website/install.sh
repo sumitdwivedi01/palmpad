@@ -4,9 +4,9 @@
 #   curl -fsSL https://palmpad.vercel.app/install.sh | sh
 #
 # Everything goes into your home folder. Only Linux may need your password, once, for
-# the permission to create a virtual touchpad. To remove PalmPad:
+# the permission to create a virtual touchpad. To remove PalmPad again:
 #
-#   palmpad-folder/uv tool uninstall palmpad     (the folder is shown below as $home)
+#   ~/.local/share/palmpad/uv tool uninstall palmpad
 set -eu
 
 # PALMPAD_SOURCE is for testing the installer with another version.
@@ -30,8 +30,10 @@ install_program() {
     curl -fsSL https://astral.sh/uv/install.sh | UV_UNMANAGED_INSTALL="$home" sh >/dev/null 2>&1 ||
       fail "Could not download uv, which PalmPad is installed with. Is there internet?"
   fi
-  "$home/uv" tool install --quiet --python 3.13 --reinstall-package palmpad "palmpad @ $source"
-  "$home/uv" tool update-shell --quiet || true
+  # Old computers get older versions of these two instead of having to compile them.
+  "$home/uv" tool install --quiet --python 3.13 --reinstall-package palmpad \
+    --no-build-package av --no-build-package cryptography "palmpad @ $source"
+  "$home/uv" tool update-shell --quiet 2>/dev/null || true
 }
 
 # Without this rule only root may create input devices.
@@ -62,7 +64,8 @@ main() {
   if [ "$system" = Linux ]; then allow_input_devices; fi
 
   say "" "Done. Start it with:" "" "  palmpad" ""
-  command -v palmpad >/dev/null || say "If that is not found, open a new terminal first."
+  command -v palmpad >/dev/null ||
+    say "Open a new terminal for that, or type $("$home/uv" tool dir --bin)/palmpad in this one." ""
 }
 
 main

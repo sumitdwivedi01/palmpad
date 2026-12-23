@@ -35,11 +35,13 @@ class LinuxKeyboard:
         self._text = text  # for characters without a key, if the desktop allows it
 
     def plan(self, text: str) -> list[Step]:
+        # Some programs ignore dead keys on the desktops that take text directly.
+        most_strokes = 1 if self._text else 2
         steps: list[Step] = []
         without_key = ""
         for character in text:
             strokes = self._layout.get(character)
-            if not strokes:
+            if not strokes or len(strokes) > most_strokes:
                 without_key += character if is_typable(character) else ""
                 continue
             steps += self._without_keys(without_key)
@@ -82,4 +84,4 @@ class LinuxKeyboard:
 
     def _key(self, character: str, usual: str) -> list[Step]:
         ((key, modifiers), *_) = self._layout.get(character, ((usual, ()),))
-        return tap(key, *(name for name in modifiers))
+        return tap(key, *modifiers)

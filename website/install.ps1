@@ -2,7 +2,9 @@
 #
 #   irm https://palmpad.vercel.app/install.ps1 | iex
 #
-# Everything goes into your user folder and needs no administrator.
+# Everything goes into your user folder and needs no administrator. To remove PalmPad:
+#
+#   & "$env:LOCALAPPDATA\PalmPad\program\uv.exe" tool uninstall palmpad
 
 & {
     $ErrorActionPreference = 'Stop'
@@ -29,7 +31,8 @@
 
     # Windows PowerShell turns anything a program writes to stderr into an error.
     $ErrorActionPreference = 'Continue'
-    & $uv tool install --quiet --python 3.13 --reinstall-package palmpad "palmpad @ $source"
+    & $uv tool install --quiet --python 3.13 --reinstall-package palmpad `
+        --no-build-package av --no-build-package cryptography "palmpad @ $source"
     if ($LASTEXITCODE -ne 0) {
         throw 'PalmPad could not be installed. If it is running, stop it with Ctrl+C and try again.'
     }
