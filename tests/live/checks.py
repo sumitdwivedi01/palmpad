@@ -84,7 +84,11 @@ class Checks:
         hand.wait(80)
         hand.tap(1)
         hand.wait(300)
-        self.expect("double tap", clicks(window.take()), CLICK * 2)
+        events = window.take()
+        # Macs are told that it is a double click; other systems work it out.
+        counts = [data["clicks"] for kind, data in events if kind == "press" and "clicks" in data]
+        self.report("counting a double tap", counts in ([], [1, 2]), str(counts or "by system"))
+        self.expect("double tap", clicks(events), CLICK * 2)
         hand.put([(20, 40)])
         hand.wait(50)
         hand.put([(20, 40)], cancelled=True)

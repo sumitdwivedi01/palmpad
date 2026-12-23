@@ -25,6 +25,13 @@ def test_build_is_complete():
     assert 'VERSION = "development"' not in (dist / "app/sw.js").read_text()
 
 
+def test_the_offline_copy_has_every_file():
+    web = ROOT / "palmpad/web"
+    listed = re.search(r"const FILES = \[(.*?)\];", (web / "sw.js").read_text(), re.S)[1]
+    needed = {path.name for path in web.iterdir()} - {"index.html", "sw.js"} | {"./"}
+    assert set(re.findall(r'"([^"]+)"', listed)) == needed
+
+
 def test_install_commands_match_the_installers():
     page = (ROOT / "website/index.html").read_text()
     for script in ("install.sh", "install.ps1"):
