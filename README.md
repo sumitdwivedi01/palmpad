@@ -7,7 +7,9 @@ The laptop sees a real multitouch touchpad, not a remote-controlled mouse. Tap,
 scroll, pinch and three- or four-finger swipes do whatever your built-in
 touchpad does, using the settings you already have.
 
-**Status:** working prototype for Linux. Nothing to install on the phone.
+**Status:** working prototype for Linux. Nothing to install on the phone. Every
+gesture was checked on Ubuntu 26.04 (GNOME 50, Wayland) with simulated fingers;
+other desktops and individual phones are untested.
 
 ## Start
 
@@ -69,6 +71,8 @@ touches -> palm filter -> WebSocket -> clock mapper -> touchpad -> /dev/uinput -
 - **Steady movement over unsteady Wi-Fi.** libinput works out finger speed from event
   times and discards movement that looks like a hardware glitch. Wi-Fi delivers
   events in bursts, so PalmPad stamps each one with the time it happened on the phone.
+  In `live_check`, a 30 mm glide delivered in bursts moved the pointer 190 px without
+  this and 382 px with it, the same as on a perfect connection.
 - **Real size.** Tap and swipe thresholds are in millimetres, so the phone reports its
   physical size.
 - **No stray clicks.** If the phone's system interrupts a touch, or the connection
