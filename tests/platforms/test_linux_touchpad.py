@@ -107,7 +107,9 @@ def test_random_input_never_breaks_the_rules(pad, kernel, mouse):
     for _ in range(20_000):
         now += rng.randrange(1, 40) * MS
         ids = rng.sample(range(16), rng.randrange(0, 8))
-        contacts = [(i, rng.randrange(65536), rng.randrange(65536), rng.random() < 0.1) for i in ids]
+        contacts = [
+            (i, rng.randrange(65536), rng.randrange(65536), rng.random() < 0.1) for i in ids
+        ]
         action = rng.random()
         if action < 0.02:
             pad.let_go(now)

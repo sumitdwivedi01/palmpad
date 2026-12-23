@@ -28,6 +28,7 @@ CONFIG
 export DISPLAY=:9 GDK_BACKEND=x11
 Xorg $DISPLAY -config "$folder/xorg.conf" -logfile "$folder/log" -noreset vt9 >/dev/null 2>&1 &
 sleep 3
+setxkbmap fr
 openbox & sleep 1
 result=0
 timeout 150 "$PYTHON" -m tests.live || result=$?

@@ -13,7 +13,7 @@ set -eu
 source="${PALMPAD_SOURCE:-https://github.com/sumitdwivedi01/palmpad/archive/refs/heads/main.zip}"
 rule='KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"'
 
-say() { printf '%s\n' "$*"; }
+say() { printf '%s\n' "$@"; }
 
 fail() {
   say "$*" >&2

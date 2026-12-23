@@ -12,7 +12,8 @@ from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 from .window import Window  # noqa: E402
 
 BUTTONS = {1: "left", 2: "middle", 3: "right"}
-# What GTK's own scrolled views make of the numbers in scroll events (measured).
+# What GTK's own scrolled views make of the numbers in scroll events (measured on
+# GNOME; other desktops give bigger numbers for the same movement).
 TOUCHPAD_PIXELS, WHEEL_PIXELS = 4.3, 53
 
 
@@ -58,9 +59,17 @@ class GtkWindow(Window):
         scroll = Gtk.EventControllerScroll(flags=Gtk.EventControllerScrollFlags.BOTH_AXES)
         scroll.connect("scroll", self._scrolled)
         click = Gtk.GestureClick(button=0)
-        click.connect("pressed", lambda g, *_: self.log("press", button=BUTTONS.get(g.get_current_button())))
-        click.connect("released", lambda g, *_: self.log("release", button=BUTTONS.get(g.get_current_button())))
-        click.connect("unpaired-release", lambda _g, _x, _y, button, *_: self.log("release", button=BUTTONS.get(button)))
+        click.connect(
+            "pressed", lambda g, *_: self.log("press", button=BUTTONS.get(g.get_current_button()))
+        )
+        click.connect(
+            "released",
+            lambda g, *_: self.log("release", button=BUTTONS.get(g.get_current_button())),
+        )
+        click.connect(
+            "unpaired-release",
+            lambda _g, _x, _y, button, *_: self.log("release", button=BUTTONS.get(button)),
+        )
         zoom = Gtk.GestureZoom()
         self._scale = 1.0
         zoom.connect("begin", lambda *_: setattr(self, "_scale", 1.0))

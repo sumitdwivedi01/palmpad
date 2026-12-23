@@ -14,7 +14,9 @@ def test_build_is_complete():
     site = re.search(r'rel="canonical" href="([^"]+)"', page)[1]
     assert WEBSITE == f"{site}app/"
 
-    for link in re.findall(r'(?:href|src|content)="(/[^"#]*|' + re.escape(site) + r'[^"#]*)"', page):
+    for link in re.findall(
+        r'(?:href|src|content)="(/[^"#]*|' + re.escape(site) + r'[^"#]*)"', page
+    ):
         path = dist / link.removeprefix(site).lstrip("/")
         assert (path / "index.html" if path.is_dir() else path).is_file(), link
     for anchor in re.findall(r'href="#([^"]+)"', page):

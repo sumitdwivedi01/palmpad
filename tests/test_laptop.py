@@ -159,7 +159,14 @@ async def test_reconnect_reuses_the_device_and_rotation_replaces_it(client, plat
 async def test_garbage_does_not_end_the_session(client):
     ws = await pair(client)
     await ws.receive_json()
-    for junk in ("[]", "nope", '{"t":"size","w":-1}', "7", '{"t":"key"}', '{"t":"key","k":"Power","d":true}'):
+    for junk in (
+        "[]",
+        "nope",
+        '{"t":"size","w":-1}',
+        "7",
+        '{"t":"key"}',
+        '{"t":"key","k":"Power","d":true}',
+    ):
         await ws.send_str(junk)
     await ws.send_bytes(b"\xff" * 30)
     await ws.send_json({"t": "ping", "c": 12.5})
@@ -184,7 +191,12 @@ async def test_late_and_repeated_frames_are_ignored(client, platform):
 async def test_keys_and_text_reach_the_keyboard(client, platform):
     ws = await pair(client)
     await ws.receive_json()
-    for name, down in (("ControlLeft", True), ("KeyC", True), ("KeyC", False), ("ControlLeft", False)):
+    for name, down in (
+        ("ControlLeft", True),
+        ("KeyC", True),
+        ("KeyC", False),
+        ("ControlLeft", False),
+    ):
         await ws.send_json({"t": "key", "k": name, "d": down})
     await ws.send_json({"t": "text", "s": "Helo", "b": 0})
     await ws.send_json({"t": "text", "s": "lo", "b": 1})

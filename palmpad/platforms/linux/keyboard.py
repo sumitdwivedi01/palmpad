@@ -2,51 +2,84 @@
 
 from __future__ import annotations
 
+import logging
+from typing import Protocol
+
 from ...clock import now_ns
 from ...keys import KeyChange, Step, is_typable, tap
 from . import evdev as e
 from .keycodes import KEYCODES
 from .layout import Layout
 
-# Code entry is handled outside the program being typed into. The next character
-# must wait until the previous one has arrived, or they swap places.
+log = logging.getLogger("palmpad")
+
+# Characters without a key are handled outside the program being typed into. What
+# follows must wait until they have arrived, or they swap places.
 _SETTLE = Step(pause=0.04)
 _CODE_ENTRY = (("ControlLeft", True), ("ShiftLeft", True))
 
 
+class TextDevice(Protocol):
+    """See TextKeyboard in wayland.py."""
+
+    MOST_CHARACTERS: int
+
+    def write(self, text: str) -> None: ...
+    def close(self) -> None: ...
+
+
 class LinuxKeyboard:
-    def __init__(self, device: e.Sink, layout: Layout) -> None:
+    def __init__(self, device: e.Sink, layout: Layout, text: TextDevice | None = None) -> None:
         self._device = device
         self._layout = layout
+        self._text = text  # for characters without a key, if the desktop allows it
 
     def plan(self, text: str) -> list[Step]:
         steps: list[Step] = []
+        without_key = ""
         for character in text:
-            stroke = self._layout.get(character)
-            if stroke:
-                key, modifiers = stroke
+            strokes = self._layout.get(character)
+            if not strokes:
+                without_key += character if is_typable(character) else ""
+                continue
+            steps += self._without_keys(without_key)
+            without_key = ""
+            for key, modifiers in strokes:
                 steps += tap(key, *modifiers)
-            elif is_typable(character):
-                steps += self._by_code(character)
-        return steps
+        return steps + self._without_keys(without_key)
 
     def press(self, changes: list[KeyChange]) -> None:
         events = [(e.EV_KEY, KEYCODES[name], int(down)) for name, down in changes]
         self._device.emit([*events, e.END_OF_FRAME], now_ns())
 
     def write(self, text: str) -> None:
-        raise AssertionError("plan() never asks for this")
+        assert self._text, "plan() only asks for this if there is a text device"
+        try:
+            self._text.write(text)
+        except OSError as error:
+            log.warning("Could not type %d characters: %s", len(text), error)
 
     def close(self) -> None:
         self._device.close()
+        if self._text:
+            self._text.close()
+
+    def _without_keys(self, text: str) -> list[Step]:
+        if self._text and text:
+            size = self._text.MOST_CHARACTERS
+            parts = [text[i : i + size] for i in range(0, len(text), size)]
+            return [_SETTLE, *(Step(text=part, pause=_SETTLE.pause) for part in parts)]
+        return [step for character in text for step in self._by_code(character)]
 
     def _by_code(self, character: str) -> list[Step]:
         """Ctrl+Shift+U, the character's number, space. GTK programs, IBus and Fcitx
         understand this."""
-        u_key = self._layout.get("u", ("KeyU", ()))[0]
-        steps = [Step(_CODE_ENTRY), *tap(u_key)]
+        steps = [Step(_CODE_ENTRY), *self._key("u", "KeyU")]
         steps += [Step(tuple((name, False) for name, _ in reversed(_CODE_ENTRY))), _SETTLE]
         for digit in f"{ord(character):x}":
-            key, modifiers = self._layout.get(digit, (f"Digit{digit}", ()))
-            steps += tap(key, *modifiers)
+            steps += self._key(digit, f"Digit{digit}")
         return [*steps, *tap("Space"), _SETTLE]
+
+    def _key(self, character: str, usual: str) -> list[Step]:
+        ((key, modifiers), *_) = self._layout.get(character, ((usual, ()),))
+        return tap(key, *(name for name in modifiers))

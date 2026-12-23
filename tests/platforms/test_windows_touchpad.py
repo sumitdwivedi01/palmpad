@@ -130,7 +130,9 @@ def test_random_input_never_breaks_the_rules(windows):
     for _ in range(20_000):
         now += rng.randrange(0, 40) * MS // 4
         ids = rng.sample(range(16), rng.randrange(0, 8))
-        contacts = [(i, rng.randrange(65536), rng.randrange(65536), rng.random() < 0.1) for i in ids]
+        contacts = [
+            (i, rng.randrange(65536), rng.randrange(65536), rng.random() < 0.1) for i in ids
+        ]
         action = rng.random()
         if action < 0.02:
             windows.pad.let_go(now)

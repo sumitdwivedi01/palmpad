@@ -40,7 +40,13 @@ async def test_huge_requests_are_cut(keyboard):
 
 
 async def test_repeated_and_unknown_keys_do_nothing(keyboard):
-    for name, down in (("KeyA", True), ("KeyA", True), ("Power", True), ("KeyB", False), ("KeyA", False)):
+    for name, down in (
+        ("KeyA", True),
+        ("KeyA", True),
+        ("Power", True),
+        ("KeyB", False),
+        ("KeyA", False),
+    ):
         keyboard.key(name, down)
     await settle(keyboard)
     assert keyboard.device.log == [("KeyA", True), ("KeyA", False)]
@@ -51,7 +57,11 @@ async def test_letting_go_releases_the_last_key_first(keyboard):
         keyboard.key(name, True)
     await settle(keyboard)
     keyboard.let_go()
-    assert [name for name, down in keyboard.device.log if not down] == ["KeyT", "AltLeft", "ControlLeft"]
+    assert [name for name, down in keyboard.device.log if not down] == [
+        "KeyT",
+        "AltLeft",
+        "ControlLeft",
+    ]
 
 
 def test_tap_wraps_the_key_in_its_modifiers():

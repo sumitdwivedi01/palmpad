@@ -79,9 +79,11 @@ class FakeKeyboardDevice:
     MODIFIERS = ("ShiftLeft", "AltRight")
 
     def __init__(self, layout):
-        self.printed = {stroke: character for character, stroke in layout.items()}
+        self.printed = {strokes: character for character, strokes in layout.items()}
+        self.most_strokes = max(len(strokes) for strokes in self.printed)
         self.held = set()
         self.pressed = []
+        self.waiting = ()
         self.text = ""
 
     def emit(self, events, time_ns):
@@ -94,8 +96,16 @@ class FakeKeyboardDevice:
             if value:
                 self.pressed.append(name)
                 if "ControlLeft" not in self.held:
-                    modifiers = tuple(m for m in self.MODIFIERS if m in self.held)
-                    self.text += self.printed.get((name, modifiers), "")
+                    self._type(name)
+
+    def _type(self, name):
+        modifiers = tuple(m for m in self.MODIFIERS if m in self.held)
+        self.waiting += ((name, modifiers),)
+        if self.waiting in self.printed:
+            self.text += self.printed[self.waiting]
+        elif name not in self.MODIFIERS and len(self.waiting) < self.most_strokes:
+            return  # a dead key: wait for the next one
+        self.waiting = ()
 
     def close(self):
         pass

@@ -110,6 +110,8 @@ class Checks:
         self.expect("hold still, then slide", clicks(events), CLICK, f"{travel(events):.0f} px")
 
     def scrolling(self):
+        # Content follows the fingers, unless a Linux desktop is set the other way round.
+        directions = {1, -1} if self.platform.name == "linux" else {1}
         for name, dx, dy in (("down", 0, 25), ("up", 0, -25), ("right", 25, 0)):
             start = [(45, 60), (60, 60)]
             self.hand.glide(start, [(x + dx, y + dy) for x, y in start], 350, ease=True)
@@ -118,8 +120,10 @@ class Checks:
             steps = [data for kind, data in events if kind == "scroll"]
             x, y = sum(s["dx"] for s in steps), sum(s["dy"] for s in steps)
             along, across = (x * dx + y * dy) / 25, abs(x * dy + y * dx) / 25
+            directions &= {1 if along > 0 else -1}
             detail = f"{along:.0f} px in {len(steps)} steps, {across:.0f} px sideways"
-            passed = along > 100 and across < along / 4 and not clicks(events)
+            passed = abs(along) > 100 and across < abs(along) / 4
+            passed = passed and bool(directions) and not clicks(events)
             self.report(f"scrolling with fingers moving {name}", passed, detail)
 
     def pinching(self):
@@ -189,7 +193,9 @@ class Checks:
             start = [(40 + 12 * i - dx / 2, 60 - dy / 2) for i in range(3)]
             self.hand.glide(start, [(x + dx, y + dy) for x, y in start], 300, ease=True)
             self.hand.wait(1300)
-            focus = ["gained" if d["on"] else "lost" for k, d in self.window.take() if k == "active"]
+            focus = [
+                "gained" if d["on"] else "lost" for k, d in self.window.take() if k == "active"
+            ]
             self.report(f"three-finger swipe {name}", None, f"focus: {focus or 'unchanged'}")
 
     def expect(self, name, got, wanted, detail=""):

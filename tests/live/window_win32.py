@@ -124,6 +124,8 @@ class Win32Window(Window):
         if 0xD800 <= unit < 0xDC00:
             self._high = unit
         elif 0xDC00 <= unit < 0xE000:
-            self.log("text", characters=chr(0x10000 + ((self._high - 0xD800) << 10) + unit - 0xDC00))
+            self.log(
+                "text", characters=chr(0x10000 + ((self._high - 0xD800) << 10) + unit - 0xDC00)
+            )
         elif unit >= 0x20 or unit == 0x0D:
             self.log("text", characters="\n" if unit == 0x0D else chr(unit))

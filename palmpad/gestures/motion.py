@@ -11,7 +11,7 @@ SPEED_WINDOW_NS = 50_000_000
 GLIDE_INTERVAL_NS = 8_000_000
 
 PIXELS_PER_MM = 11.7  # for a pointer at gain 1
-SCROLL_PIXELS_PER_MM = 10.5
+SCROLL_PIXELS_PER_MM = 16.0  # about what GTK and browsers do with a real touchpad
 
 GLIDE_TIME = 0.325  # seconds until a glide has lost two thirds of its speed
 GLIDE_MIN_START = 30.0  # mm/s; slower than this, lifting the fingers just stops

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ..base import Platform
-from . import uinput
+from . import uinput, wayland
 from .keyboard import LinuxKeyboard
 from .layout import read_layout
 from .touchpad import LinuxTouchpad
@@ -20,4 +20,11 @@ class Linux(Platform):
         return LinuxTouchpad(pad, uinput.mouse_device(), width, height)
 
     def open_keyboard(self) -> LinuxKeyboard:
-        return LinuxKeyboard(uinput.keyboard_device(), read_layout())
+        return LinuxKeyboard(uinput.keyboard_device(), read_layout(), _text_keyboard())
+
+
+def _text_keyboard() -> wayland.TextKeyboard | None:
+    try:
+        return wayland.TextKeyboard()
+    except OSError:
+        return None

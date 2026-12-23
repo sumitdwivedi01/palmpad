@@ -5,7 +5,6 @@ import pytest
 from palmpad.gestures import GestureTouchpad
 from palmpad.gestures.motion import pointer_gain
 from palmpad.protocol import BUTTON_LEFT
-
 from tests.hand import Hand
 
 from .fake_pointer import FakePointer
@@ -163,7 +162,9 @@ def test_pointing_can_go_on_after_a_scroll(hand, pointer):
     assert pointer.x > 100
 
 
-@pytest.mark.parametrize(("end", "grows"), [([(10, 80), (55, 20)], True), ([(28, 55), (32, 45)], False)])
+@pytest.mark.parametrize(
+    ("end", "grows"), [([(10, 80), (55, 20)], True), ([(28, 55), (32, 45)], False)]
+)
 def test_pinch(hand, pointer, end, grows):
     hand.glide([(25, 60), (40, 40)], end, lift=False)
     assert (pointer.scale > 1.5) if grows else (pointer.scale < 0.6)
@@ -225,7 +226,9 @@ def test_random_input_never_leaves_anything_behind(hand, pointer):
             points[rng.randrange(6)] = (rng.uniform(0, 65), rng.uniform(0, 130))
         if points and rng.random() < 0.1:
             del points[rng.choice(list(points))]
-        points = {i: (x + rng.uniform(-3, 3), y + rng.uniform(-3, 3)) for i, (x, y) in points.items()}
+        points = {
+            i: (x + rng.uniform(-3, 3), y + rng.uniform(-3, 3)) for i, (x, y) in points.items()
+        }
         points = {i: (max(0, x), max(0, y)) for i, (x, y) in points.items()}
         hand.put(points, cancelled=rng.random() < 0.02, buttons=rng.random() < 0.1)
         hand.wait(rng.randrange(1, 30))

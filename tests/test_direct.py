@@ -117,6 +117,23 @@ async def test_phone_refuses_an_impostor(laptop):
     await browser.peer.close()
 
 
+async def test_a_vanished_phone_does_not_block_the_port(laptop):
+    """Windows reports packets that nobody received as errors of the port itself."""
+    gone, _ = await asyncio.get_running_loop().create_datagram_endpoint(
+        asyncio.DatagramProtocol, local_addr=("127.0.0.1", 0)
+    )
+    address = gone.get_extra_info("sockname")
+    gone.close()
+    await asyncio.sleep(0.1)
+    for _ in range(5):
+        laptop.endpoint.send(b"anyone there?", address)
+        await asyncio.sleep(0.02)
+    browser = Browser(laptop)
+    await browser.connect()
+    assert (await browser.hello())["t"] == "ready"
+    await browser.peer.close()
+
+
 async def test_junk_is_ignored(laptop):
     for junk in (b"", b"\x00", b"\x00\x01" + bytes(18), b"\x16" * 40, b"\xff" * 1200):
         laptop.endpoint.datagram_received(junk, ("127.0.0.1", 9))

@@ -15,36 +15,36 @@ from .keycodes import KEYCODES
 
 log = logging.getLogger("palmpad")
 
-Stroke = tuple[str, tuple[str, ...]]  # (key, modifiers to hold)
-Layout = dict[str, Stroke]
+Stroke = tuple[str, xkb.Modifiers]  # (key, modifiers to hold)
+Layout = dict[str, tuple[Stroke, ...]]  # some characters take two keys, such as ´ and e
 
 _SHIFT = ("ShiftLeft",)
 
 # Used when the desktop doesn't tell.
-US: Layout = {" ": ("Space", ())}
+US: Layout = {" ": (("Space", ()),)}
 for _letter in "abcdefghijklmnopqrstuvwxyz":
-    US[_letter] = (f"Key{_letter.upper()}", ())
-    US[_letter.upper()] = (f"Key{_letter.upper()}", _SHIFT)
+    US[_letter] = ((f"Key{_letter.upper()}", ()),)
+    US[_letter.upper()] = ((f"Key{_letter.upper()}", _SHIFT),)
 for _digit, _symbol in zip("1234567890", "!@#$%^&*()"):
-    US[_digit] = (f"Digit{_digit}", ())
-    US[_symbol] = (f"Digit{_digit}", _SHIFT)
+    US[_digit] = ((f"Digit{_digit}", ()),)
+    US[_symbol] = ((f"Digit{_digit}", _SHIFT),)
 for _name, _plain, _shifted in (
     ("Minus", "-", "_"), ("Equal", "=", "+"), ("BracketLeft", "[", "{"),
     ("BracketRight", "]", "}"), ("Backslash", "\\", "|"), ("Semicolon", ";", ":"),
     ("Quote", "'", '"'), ("Backquote", "`", "~"), ("Comma", ",", "<"),
     ("Period", ".", ">"), ("Slash", "/", "?"),
 ):  # fmt: skip
-    US[_plain] = (_name, ())
-    US[_shifted] = (_name, _SHIFT)
+    US[_plain] = ((_name, ()),)
+    US[_shifted] = ((_name, _SHIFT),)
 
 # These are the same everywhere.
-_FIXED: Layout = {"\n": ("Enter", ()), "\t": ("Tab", ())}
+_FIXED: Layout = {"\n": (("Enter", ()),), "\t": (("Tab", ()),)}
 
 _TYPING_KEYS = [
     name
     for name in KEYCODES
     if name.startswith(("Key", "Digit", "Bracket", "Intl"))
-    or name in {stroke[0] for stroke in US.values()}
+    or name in {key for strokes in US.values() for key, _ in strokes}
 ]
 
 
@@ -63,13 +63,18 @@ def read_layout() -> Layout:
 
 
 def _reverse(keymap: xkb.Keymap) -> Layout:
-    layout: Layout = {}
+    strokes: dict[int, Stroke] = {}  # keysym -> the easiest way to get it
     # Many keyboards lack the key next to the left Shift, so it only fills gaps.
     for name in sorted(_TYPING_KEYS, key=lambda name: name == "IntlBackslash"):
-        for character, modifiers in keymap.characters(KEYCODES[name]):
-            if name == "IntlBackslash" and character in layout:
-                continue
-            known = layout.get(character)
-            if known is None or len(modifiers) < len(known[1]):
-                layout[character] = (name, modifiers)
+        for keysym, modifiers in keymap.symbols(KEYCODES[name]):
+            known = strokes.get(keysym)
+            if known is None or (name != "IntlBackslash" and len(modifiers) < len(known[1])):
+                strokes[keysym] = (name, modifiers)
+
+    characters = {keysym: keymap.character(keysym) for keysym in strokes}
+    layout: Layout = {c: (strokes[keysym],) for keysym, c in characters.items() if c}
+    dead = [keysym for keysym in strokes if xkb.is_dead(keysym)]
+    plain = [keysym for keysym, c in characters.items() if c]
+    for first, second, character in keymap.compositions(dead, plain):
+        layout.setdefault(character, (strokes[first], strokes[second]))
     return layout

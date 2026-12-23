@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ctypes
+import os
 from collections.abc import Iterator
 from ctypes import POINTER, c_char_p, c_int, c_size_t, c_uint32, c_void_p
 
@@ -10,6 +11,10 @@ _EVDEV_OFFSET = 8  # XKB numbers keys 8 higher than the kernel, for historical r
 _TEXT_V1 = 1
 _RIGHT_ALT = 100
 _ISO_LEVEL3_SHIFT = 0xFE03
+_DEAD_KEYS = range(0xFE50, 0xFE94)
+_COMPOSED = 2
+
+Modifiers = tuple[str, ...]
 
 
 class Unavailable(RuntimeError):
@@ -46,6 +51,14 @@ def _library() -> ctypes.CDLL:
             ),
             "xkb_keymap_mod_get_index": (c_uint32, [c_void_p, c_char_p]),
             "xkb_keysym_to_utf32": (c_uint32, [c_uint32]),
+            "xkb_compose_table_new_from_locale": (c_void_p, [c_void_p, c_char_p, c_int]),
+            "xkb_compose_table_unref": (None, [c_void_p]),
+            "xkb_compose_state_new": (c_void_p, [c_void_p, c_int]),
+            "xkb_compose_state_unref": (None, [c_void_p]),
+            "xkb_compose_state_reset": (None, [c_void_p]),
+            "xkb_compose_state_feed": (c_int, [c_void_p, c_uint32]),
+            "xkb_compose_state_get_status": (c_int, [c_void_p]),
+            "xkb_compose_state_get_utf8": (c_int, [c_void_p, c_char_p, c_size_t]),
         },
     )  # fmt: skip
 
@@ -77,10 +90,10 @@ class Keymap:
             self._modifiers[self._mask(b"Mod5")] = "AltRight"  # labelled AltGr
 
     @classmethod
-    def from_text(cls, text: bytes) -> Keymap:
+    def from_text(cls, text: bytes, group: int = 0) -> Keymap:
         context = Context()
         pointer = context.library.xkb_keymap_new_from_string(context.pointer, text, _TEXT_V1, 0)
-        return cls(context, pointer)
+        return cls(context, pointer, group)
 
     def __enter__(self) -> Keymap:
         return self
@@ -89,17 +102,39 @@ class Keymap:
         self._library.xkb_keymap_unref(self._pointer)
         self._context.close()
 
-    def characters(self, keycode: int) -> Iterator[tuple[str, tuple[str, ...]]]:
-        """What a key types, each with the modifiers that takes."""
+    def symbols(self, keycode: int) -> Iterator[tuple[int, Modifiers]]:
+        """The keysyms a key gives, each with the modifiers that takes."""
         key = keycode + _EVDEV_OFFSET
         levels = self._library.xkb_keymap_num_levels_for_key(self._pointer, key, self._group)
         for level in range(levels):
             keysyms = self._keysyms(keycode, level)
-            code = self._library.xkb_keysym_to_utf32(keysyms[0]) if len(keysyms) == 1 else 0
             modifiers = self._modifiers_for(key, level)
-            # Dead keys, which wait for a second key, have no character here.
-            if code >= 0x20 and code != 0x7F and modifiers is not None:
-                yield chr(code), modifiers
+            if len(keysyms) == 1 and modifiers is not None:
+                yield keysyms[0], modifiers
+
+    def character(self, keysym: int) -> str | None:
+        code = self._library.xkb_keysym_to_utf32(keysym)
+        return chr(code) if code >= 0x20 and code != 0x7F else None
+
+    def compositions(self, dead: list[int], others: list[int]) -> Iterator[tuple[int, int, str]]:
+        """What a dead key types together with the key after it: ´ and e give é."""
+        table = self._library.xkb_compose_table_new_from_locale(
+            self._context.pointer, _locale().encode(), 0
+        )
+        if not table:
+            return
+        state = self._library.xkb_compose_state_new(table, 0)
+        text = ctypes.create_string_buffer(16)
+        for first in dead:
+            for second in others:
+                self._library.xkb_compose_state_reset(state)
+                self._library.xkb_compose_state_feed(state, first)
+                self._library.xkb_compose_state_feed(state, second)
+                if self._library.xkb_compose_state_get_status(state) == _COMPOSED:
+                    self._library.xkb_compose_state_get_utf8(state, text, len(text))
+                    yield first, second, text.value.decode()
+        self._library.xkb_compose_state_unref(state)
+        self._library.xkb_compose_table_unref(table)
 
     def _mask(self, name: bytes) -> int:
         index = self._library.xkb_keymap_mod_get_index(self._pointer, name)
@@ -112,7 +147,7 @@ class Keymap:
         )
         return found[:count]
 
-    def _modifiers_for(self, key: int, level: int) -> tuple[str, ...] | None:
+    def _modifiers_for(self, key: int, level: int) -> Modifiers | None:
         """The fewest modifiers that reach a level, or None if ours can't."""
         masks = (c_uint32 * 16)()
         count = self._library.xkb_keymap_key_get_mods_for_level(
@@ -126,3 +161,13 @@ class Keymap:
             return None
         best = min(usable, key=int.bit_count)
         return tuple(name for mask, name in self._modifiers.items() if best & mask)
+
+
+def is_dead(keysym: int) -> bool:
+    return keysym in _DEAD_KEYS
+
+
+def _locale() -> str:
+    names = (os.environ.get(name) for name in ("LC_ALL", "LC_CTYPE", "LANG"))
+    chosen = next(filter(None, names), "C")
+    return chosen if "utf" in chosen.lower() else "en_US.UTF-8"

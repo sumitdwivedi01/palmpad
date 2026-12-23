@@ -18,7 +18,11 @@ _SHARED = 3
 
 
 class _Brightness(ctypes.Structure):
-    _fields_ = [("policy", ctypes.c_ubyte), ("plugged_in", ctypes.c_ubyte), ("battery", ctypes.c_ubyte)]
+    _fields_ = [
+        ("policy", ctypes.c_ubyte),
+        ("plugged_in", ctypes.c_ubyte),
+        ("battery", ctypes.c_ubyte),
+    ]
 
 
 def change(percent: int) -> None:

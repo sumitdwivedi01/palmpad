@@ -7,11 +7,23 @@ from palmpad.platforms.linux.layout import _FIXED, US
 
 from .fake_kernel import FakeKeyboardDevice
 
+CIRCUMFLEX = ("BracketLeft", ())  # a dead key: waits for the next one
 FRENCH = {
-    "a": ("KeyQ", ()), "q": ("KeyA", ()), "u": ("KeyU", ()), " ": ("Space", ()),
-    "1": ("Digit1", ("ShiftLeft",)), "3": ("Digit3", ("ShiftLeft",)),
-    "é": ("Digit2", ()), "@": ("Digit0", ("AltRight",)),
+    "a": (("KeyQ", ()),), "q": (("KeyA", ()),), "u": (("KeyU", ()),), " ": (("Space", ()),),
+    "1": (("Digit1", ("ShiftLeft",)),), "3": (("Digit3", ("ShiftLeft",)),),
+    "é": (("Digit2", ()),), "@": (("Digit0", ("AltRight",)),),
+    "^": (CIRCUMFLEX, ("Space", ())), "â": (CIRCUMFLEX, ("KeyQ", ())),
 }  # fmt: skip
+
+
+class FakeTextDevice:
+    MOST_CHARACTERS = 4
+
+    def __init__(self):
+        self.written = []
+
+    def write(self, text):
+        self.written.append(text)
 
 
 def typed(text, layout=US):
@@ -22,7 +34,6 @@ def typed(text, layout=US):
             keyboard.press(list(step.keys))
     assert not device.held
     return device
-
 
 
 def test_every_ascii_character():
@@ -45,6 +56,23 @@ def test_characters_without_a_key_use_code_entry(layout):
         "ControlLeft", "ShiftLeft", "KeyU",
         *shift, "Digit1", *shift, "Digit3", *shift, "Digit1", "Space",
     ]  # fmt: skip
+
+
+def test_dead_keys():
+    assert typed("â^a", FRENCH).text == "â^a"
+
+
+def test_a_desktop_that_takes_text_gets_it_in_parts():
+    text = FakeTextDevice()
+    device = FakeKeyboardDevice(US | _FIXED)
+    keyboard = LinuxKeyboard(device, US | _FIXED, text)
+    for step in keyboard.plan("ok नमस्ते\x00!"):
+        if step.keys:
+            keyboard.press(list(step.keys))
+        if step.text:
+            keyboard.write(step.text)
+    assert device.text == "ok !"
+    assert text.written == ["नमस्", "ते"]
 
 
 def test_control_characters_are_dropped():

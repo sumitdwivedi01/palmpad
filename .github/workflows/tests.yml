@@ -45,7 +45,10 @@ jobs:
           export PALMPAD_SOURCE="file://$PWD"
           sh website/install.sh
           sh website/install.sh
-          ls -l /dev/uinput || true
+          if [ -e /dev/uinput ]; then
+            udevadm info /dev/uinput | grep uaccess
+            sudo chmod a+rw /dev/uinput # what the rule does for whoever is logged in
+          fi
           "$HOME/.local/bin/palmpad" --version
           python3 tests/live/start.py "$HOME/.local/bin/palmpad"
       - name: Install on Windows
@@ -76,7 +79,7 @@ jobs:
             fonts-dejavu-core $PACKAGES >/dev/null
           sudo modprobe uinput
         env:
-          PACKAGES: ${{ matrix.desktop == 'sway' && 'sway seatd' || 'xserver-xorg-core xserver-xorg-input-libinput xserver-xorg-video-dummy openbox' }}
+          PACKAGES: ${{ matrix.desktop == 'sway' && 'sway seatd' || 'xserver-xorg-core xserver-xorg-input-libinput xserver-xorg-video-dummy x11-xkb-utils openbox' }}
       - run: sudo PYTHON=/usr/bin/python3 dbus-run-session bash tests/live/desktops/${{ matrix.desktop }}.sh
 
   # Moves the real pointer and types on real machines. Windows 11 takes raw fingers;

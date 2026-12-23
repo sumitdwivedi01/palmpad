@@ -3,8 +3,22 @@
 from __future__ import annotations
 
 import ctypes
-from ctypes import POINTER, Structure, c_bool, c_char_p, c_double, c_int32, c_int64, c_long
-from ctypes import c_short, c_uint16, c_uint32, c_uint64, c_ulong, c_void_p
+from ctypes import (
+    POINTER,
+    Structure,
+    c_bool,
+    c_char_p,
+    c_double,
+    c_int32,
+    c_int64,
+    c_long,
+    c_short,
+    c_uint16,
+    c_uint32,
+    c_uint64,
+    c_ulong,
+    c_void_p,
+)
 
 _FRAMEWORKS = "/System/Library/Frameworks"
 _graphics = ctypes.CDLL(f"{_FRAMEWORKS}/ApplicationServices.framework/ApplicationServices")
