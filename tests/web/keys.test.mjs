@@ -3,6 +3,7 @@ import test from "node:test";
 import { execFileSync } from "node:child_process";
 import { KeyLogic, LAYERS, TYPING_KEYS } from "../../palmpad/web/keys.js";
 import { parsePairing } from "../../palmpad/web/link.js";
+import { system } from "../../palmpad/web/systems.js";
 import { difference } from "../../palmpad/web/typing.js";
 
 const CTRL = { code: "ControlLeft", sticky: true };
@@ -106,4 +107,22 @@ test("pairing links", () => {
   for (const bad of ["f=short&a=10.0.0.2&p=1", `f=${print}&a=evil%0D%0Aa&p=1`, `f=${print}&a=1.2.3.4&p=x`]) {
     assert.equal(parsePairing(`#k=x&${bad}`), null);
   }
+});
+
+test("every system names keys that exist", () => {
+  const codes = new Set(Object.values(LAYERS).flat(2).map((k) => k.code));
+  for (const name of ["linux", "windows", "macos"]) {
+    for (const code of Object.keys(system(name).keys)) assert.ok(codes.has(code), code);
+    assert.ok(system(name).manyFingers);
+  }
+  assert.notEqual(system("macos"), system("linux"));
+  assert.equal(system(undefined), system("linux"));
+});
+
+test("on a Mac, tapping Cmd holds it for the next key", () => {
+  const cmd = { ...LAYERS.letters[0].find((k) => k.code === "MetaLeft"), ...system("macos").keys.MetaLeft };
+  assert.equal(
+    run((k) => (k.down(1, cmd), k.up(1), k.down(2, key("KeyC")), k.up(2))),
+    "+MetaLeft +KeyC -KeyC -MetaLeft",
+  );
 });

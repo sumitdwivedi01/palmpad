@@ -73,7 +73,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -yqq --no-install-recommends python3-gi gir1.2-gtk-4.0 \
-            python3-aiohttp fonts-dejavu-core "linux-modules-extra-$(uname -r)" $PACKAGES >/dev/null
+            fonts-dejavu-core $PACKAGES >/dev/null
           sudo modprobe uinput
         env:
           PACKAGES: ${{ matrix.desktop == 'sway' && 'sway seatd' || 'xserver-xorg-core xserver-xorg-input-libinput xserver-xorg-video-dummy openbox' }}

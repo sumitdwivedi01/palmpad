@@ -15,6 +15,7 @@ const FILES = [
   "manifest.webmanifest",
   "pad.js",
   "style.css",
+  "systems.js",
   "typing.js",
 ];
 

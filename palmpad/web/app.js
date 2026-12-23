@@ -5,6 +5,7 @@ import { MM_PER_PX } from "./contacts.js";
 import { TYPING_KEYS, buildKeys } from "./keys.js";
 import { openLink, parsePairing } from "./link.js";
 import { createPad } from "./pad.js";
+import { system } from "./systems.js";
 import { mirrorTyping } from "./typing.js";
 
 const VERSION = 2; // also in protocol.py
@@ -117,7 +118,7 @@ function connect() {
     onmessage(text) {
       lastHeard = performance.now();
       const message = JSON.parse(text);
-      if (message.t === "ready") onReady();
+      if (message.t === "ready") onReady(message);
       else if (message.t === "pong") setStatus("ready", `${Math.round(lastHeard - message.c)} ms`);
       else if (message.t === "bye") farewell = message.why;
     },
@@ -128,9 +129,11 @@ function connect() {
   link = current;
 }
 
-function onReady() {
+function onReady({ os }) {
   ready = true;
   retryDelay = 300;
+  store.set("palmpad-system", os);
+  showSystem(os);
   setStatus("ready", "Connected");
   $("cover").hidden = true;
   // An installed app is already full screen, so it can go straight back to work.
@@ -138,6 +141,12 @@ function onReady() {
   firstConnection = false;
 }
 let firstConnection = true;
+
+function showSystem(name) {
+  const { keys: names, manyFingers } = system(name);
+  keys.rename(names);
+  $("many-fingers").textContent = manyFingers;
+}
 
 const FAREWELLS = {
   key: ["This phone isn't paired", "Scan the QR code shown on your laptop to pair it."],
@@ -292,6 +301,7 @@ const keys = buildKeys(
   ],
   { send: sendKey, onPress: () => vibrate(6) },
 );
+showSystem(store.get("palmpad-system")); // most phones only ever meet one laptop
 
 // ----------------------------------------------------------- installed app
 

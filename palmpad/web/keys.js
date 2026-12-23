@@ -1,6 +1,8 @@
 // The on-screen laptop keyboard: which keys exist and how presses behave.
 // KeyLogic and the layout have no DOM; buildKeys() draws them.
 
+import { system } from "./systems.js";
+
 const key = (code, label, more = {}) => ({ code, label, ...more });
 const letters = (text) => [...text].map((c) => key(`Key${c.toUpperCase()}`, c));
 const symbol = (code, label, shifted) => key(code, label, { shifted });
@@ -173,6 +175,7 @@ export function buildKeys(panels, { send, onPress }) {
   const pressedCaps = new Map(); // pointerId -> element
   const caps = new Map(); // element -> key
   let layer = "letters";
+  let names = system().keys; // code -> what this laptop's system calls the key
 
   const drawFull = (element) => element.replaceChildren(...LAYERS[layer].map(drawRow));
 
@@ -183,7 +186,8 @@ export function buildKeys(panels, { send, onPress }) {
     return line;
   }
 
-  function drawKey(definition) {
+  function drawKey(key) {
+    const definition = { ...key, ...names[key.code] };
     const cap = document.createElement("button");
     cap.type = "button";
     cap.tabIndex = -1;
@@ -246,12 +250,19 @@ export function buildKeys(panels, { send, onPress }) {
     element.addEventListener("mousedown", (event) => event.preventDefault());
   }
 
+  function releaseAll() {
+    logic.releaseAll();
+    for (const cap of pressedCaps.values()) cap.classList.remove("down");
+    pressedCaps.clear();
+    showModifiers();
+  }
+
   return {
-    releaseAll() {
-      logic.releaseAll();
-      for (const cap of pressedCaps.values()) cap.classList.remove("down");
-      pressedCaps.clear();
-      showModifiers();
+    releaseAll,
+    rename(newNames) {
+      releaseAll();
+      names = newNames;
+      for (const [element, rows] of panels) if (!rows) drawFull(element);
     },
   };
 }
