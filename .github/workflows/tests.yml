@@ -28,6 +28,57 @@ jobs:
       - run: node --test tests/web/*.test.mjs
         if: runner.os == 'Linux'
 
+  install:
+    name: Install, ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-2025, windows-11-arm, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      # Twice, because the same command also updates.
+      - name: Install on Linux and macOS
+        if: runner.os != 'Windows'
+        run: |
+          export PALMPAD_SOURCE="file://$PWD"
+          sh website/install.sh
+          sh website/install.sh
+          ls -l /dev/uinput || true
+          "$HOME/.local/bin/palmpad" --version
+          python3 tests/live/start.py "$HOME/.local/bin/palmpad"
+      - name: Install on Windows
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $env:PALMPAD_SOURCE = 'file:///' + $PWD.Path.Replace('\', '/')
+          Get-Content -Raw website/install.ps1 | iex
+          Get-Content -Raw website/install.ps1 | iex
+          palmpad --version
+          python tests/live/start.py palmpad
+
+  # Desktops that have nothing to do with GNOME.
+  desktops:
+    name: Live check, Linux with ${{ matrix.desktop }}
+    strategy:
+      fail-fast: false
+      matrix:
+        desktop: [sway, xorg]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install the desktop
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -yqq --no-install-recommends python3-gi gir1.2-gtk-4.0 \
+            python3-aiohttp fonts-dejavu-core "linux-modules-extra-$(uname -r)" $PACKAGES >/dev/null
+          sudo modprobe uinput
+        env:
+          PACKAGES: ${{ matrix.desktop == 'sway' && 'sway seatd' || 'xserver-xorg-core xserver-xorg-input-libinput xserver-xorg-video-dummy openbox' }}
+      - run: sudo PYTHON=/usr/bin/python3 dbus-run-session bash tests/live/desktops/${{ matrix.desktop }}.sh
+
   # Moves the real pointer and types on real machines. Windows 11 takes raw fingers;
   # Windows Server refuses them, so it checks PalmPad's own gestures.
   live:

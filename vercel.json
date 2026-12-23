@@ -19,6 +19,10 @@
       ]
     },
     {
+      "source": "/install.(sh|ps1)",
+      "headers": [{ "key": "Content-Type", "value": "text/plain; charset=utf-8" }]
+    },
+    {
       "source": "/app/(.*)",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     }

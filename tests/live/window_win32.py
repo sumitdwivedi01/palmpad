@@ -2,6 +2,7 @@
 
 import ctypes
 import threading
+import time
 from ctypes import wintypes as w
 
 from .window import Window
@@ -32,7 +33,8 @@ BUTTONS = {
 MOVE, WHEEL, SIDE_WHEEL, CHAR, KEY_DOWN, ACTIVATE, CLOSE, DESTROY = (
     0x200, 0x20A, 0x20E, 0x102, 0x100, 0x006, 0x010, 0x002,
 )  # fmt: skip
-NOTCH_PIXELS, NOTCH, CONTROL = 100, 120, 0x11
+NOTCH_PIXELS, NOTCH = 100, 120
+CONTROL, ALT, ESCAPE, KEY_UP = 0x11, 0x12, 0x1B, 0x2
 
 
 class _Class(ctypes.Structure):
@@ -75,17 +77,23 @@ class Win32Window(Window):
             user32.DispatchMessageW(ctypes.byref(message))
 
     def _come_to_front(self):
-        # Windows only lets a program do this right after input, so press Alt once.
-        user32.keybd_event(0x12, 0, 0, 0)
-        user32.SetForegroundWindow(self._window)
-        user32.keybd_event(0x12, 0, 2, 0)
-        user32.BringWindowToTop(self._window)
-        user32.SetFocus(self._window)
-        front = user32.GetForegroundWindow()
-        if front != self._window:
+        for _ in range(8):
+            # Windows only lets a program do this right after input, so press Alt.
+            user32.keybd_event(ALT, 0, 0, 0)
+            user32.SetForegroundWindow(self._window)
+            user32.keybd_event(ALT, 0, KEY_UP, 0)
+            user32.BringWindowToTop(self._window)
+            user32.SetFocus(self._window)
+            time.sleep(0.5)
+            front = user32.GetForegroundWindow()
+            if front == self._window:
+                return
             title = ctypes.create_unicode_buffer(200)
             user32.GetWindowTextW(front, title, 200)
             print(f"Another window is in front: {title.value!r}", flush=True)
+            for flags in (0, KEY_UP):  # closes the start menu and search
+                user32.keybd_event(ESCAPE, 0, flags, 0)
+            time.sleep(0.5)
 
     def _handle(self, window, message, wide, long):
         if message == MOVE:

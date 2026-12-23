@@ -12,7 +12,8 @@ from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 from .window import Window  # noqa: E402
 
 BUTTONS = {1: "left", 2: "middle", 3: "right"}
-WHEEL_NOTCH_PIXELS = 53  # not every desktop reports scrolling in pixels
+# What GTK's own scrolled views make of the numbers in scroll events (measured).
+TOUCHPAD_PIXELS, WHEEL_PIXELS = 4.3, 53
 
 
 class GtkWindow(Window):
@@ -71,7 +72,8 @@ class GtkWindow(Window):
             window.add_controller(controller)
 
     def _scrolled(self, controller, dx, dy):
-        unit = 1 if controller.get_unit() == Gdk.ScrollUnit.SURFACE else WHEEL_NOTCH_PIXELS
+        smooth = controller.get_unit() == Gdk.ScrollUnit.SURFACE
+        unit = TOUCHPAD_PIXELS if smooth else WHEEL_PIXELS
         self.log("scroll", dx=-dx * unit, dy=-dy * unit)
         return True
 
