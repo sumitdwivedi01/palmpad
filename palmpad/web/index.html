@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0b0d10" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <title>PalmPad</title>
+    <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <header id="bar">
+      <span id="status" role="status" data-state="connecting">Connecting</span>
+      <button id="open-settings" type="button">Settings</button>
+    </header>
+
+    <main id="stage" aria-label="Touchpad">
+      <div id="palm"><span>Palm rest</span></div>
+      <div id="dots" aria-hidden="true"></div>
+    </main>
+
+    <section id="cover">
+      <h1 id="cover-title">Connecting to your laptop</h1>
+      <p id="cover-text"></p>
+      <button id="cover-action" type="button" hidden></button>
+    </section>
+
+    <dialog id="settings" aria-labelledby="settings-title">
+      <form method="dialog">
+        <h2 id="settings-title">Settings</h2>
+
+        <label class="slider">
+          <span>Palm rest size <output id="palm-value"></output></span>
+          <input id="palm-size" type="range" min="0" max="50" step="5" />
+        </label>
+
+        <label class="slider">
+          <span>Pointer speed <output id="speed-value"></output></span>
+          <input id="speed" type="range" min="0.6" max="1.8" step="0.1" />
+        </label>
+
+        <label class="toggle">
+          <span>Vibrate on tap</span>
+          <input id="haptics" type="checkbox" />
+        </label>
+
+        <label class="toggle">
+          <span>Hold still to grab and drag</span>
+          <input id="hold-drag" type="checkbox" />
+        </label>
+
+        <h3>Gestures</h3>
+        <dl>
+          <dt>Tap</dt>
+          <dd>Click</dd>
+          <dt>Two-finger tap</dt>
+          <dd>Right click</dd>
+          <dt>Two fingers</dt>
+          <dd>Scroll, or pinch to zoom</dd>
+          <dt>Tap, then slide</dt>
+          <dd>Drag or select text</dd>
+          <dt>Three or four fingers</dt>
+          <dd>Whatever your laptop's touchpad does</dd>
+        </dl>
+
+        <button type="submit">Done</button>
+      </form>
+    </dialog>
+
+    <script type="module" src="/static/app.js"></script>
+  </body>
+</html>
