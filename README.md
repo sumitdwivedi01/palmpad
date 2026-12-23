@@ -1,16 +1,21 @@
 # PalmPad
 
-Use your phone as your laptop's touchpad, over Wi-Fi or a hotspot, with a palm
-rest at the bottom so your hand can lie on the phone.
+Use your phone as your laptop's touchpad and keyboard, over Wi-Fi or a hotspot,
+with a palm rest so your hand can lie on the phone.
 
-The laptop sees a real multitouch touchpad, not a remote-controlled mouse. Tap,
-scroll, pinch and three- or four-finger swipes do whatever your built-in
-touchpad does, using the settings you already have.
+- **Touchpad.** The laptop sees a real multitouch touchpad, not a remote-controlled
+  mouse. Tap, scroll, pinch and three- or four-finger swipes do whatever your
+  built-in touchpad does, using the settings you already have.
+- **Keyboard.** Laptop keys with a touchpad above them. Tap Ctrl, Alt or Shift and
+  then a key, or hold them. Symbols, function, volume and brightness keys are one
+  tap away.
+- **Phone typing.** Type with the phone's own keyboard, including autocorrect, voice
+  and other languages.
 
-**Status:** working prototype for Linux. Nothing to install on the phone. One-,
-two- and three-finger gestures were checked on Ubuntu 26.04 (GNOME 50, Wayland)
-with simulated fingers. Four-finger gestures, other desktops and real phones are
-untested.
+**Status:** works on Ubuntu 26.04 (GNOME 50, Wayland). The touchpad with palm rest
+has been used on a real phone. The keyboard, phone typing and `--website` have been
+tested on that desktop, but not from a phone yet. Other desktops and four-finger
+gestures are untested.
 
 ## Start
 
@@ -21,9 +26,17 @@ untested.
 Scan the QR code with the phone's camera. Both devices must be on the same
 network; the phone's own hotspot works.
 
-The first time, the browser warns that the connection is not private, because the
-laptop made its own certificate. Choose **Advanced**, then **Proceed**, and tap
-**Start**.
+There are two ways to open the page:
+
+| | `./start.sh` | `./start.sh --website` |
+|---|---|---|
+| The page comes from | this laptop | the PalmPad website |
+| Browser warning | the first time: choose **Advanced**, then **Proceed** | none |
+| Install as an app | no | yes, and it opens without internet |
+| Connection | encrypted WebSocket | encrypted WebRTC, straight to the laptop |
+
+The website only delivers the page. What you type and touch goes directly from the
+phone to the laptop in both cases.
 
 | Option | What it does |
 |---|---|
@@ -46,7 +59,7 @@ once and then log out and in:
 echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/70-palmpad.rules
 ```
 
-If a firewall is on, allow TCP port 47800.
+If a firewall is on, allow port 47800: TCP, or UDP with `--website`.
 
 ## Phone settings worth changing
 
@@ -62,9 +75,12 @@ The phone's own gestures run before any web page sees the touch:
 ## How it works
 
 ```
-phone browser                    laptop
-touches -> palm filter -> WebSocket -> clock mapper -> touchpad -> /dev/uinput -> libinput
-           contacts.js    protocol.py  clock.py        touchpad.py  uinput.py
+phone                                 laptop
+touches -> palm filter --+         +-> clock mapper -> touchpad --+
+           contacts.js   |  link   |   clock.py        touchpad.py|
+                         +---------+                              +-> /dev/uinput
+keys, text --------------+         +-> keyboard ------------------+
+keys.js, typing.js                     keyboard.py                  uinput.py
 ```
 
 - **Palm rest.** A touch that starts in the rest is ignored until it lifts, even if
@@ -79,30 +95,38 @@ touches -> palm filter -> WebSocket -> clock mapper -> touchpad -> /dev/uinput -
 - **No stray clicks.** If the phone's system interrupts a touch, or the connection
   drops, fingers are released slowly enough that they never count as a tap.
 
-Only `uinput.py` is specific to Linux.
+- **No certificate warning.** With `--website`, the QR code carries the fingerprint of
+  the laptop's certificate. The browser checks that instead of asking a certificate
+  authority, so no server is needed to set up the connection. See `direct.py`.
+- **Late packets don't hold up new ones.** Direct connections send touches without
+  waiting for lost ones. Every frame lists all fingers, so the next one corrects it.
+- **Typing in any language.** Phone keyboards rewrite words after typing them, so the
+  text field is compared before and after each change. Characters that aren't on a US
+  keyboard are entered by their code, which needs IBus (standard on GNOME).
+
+Only `uinput.py` is specific to Linux. Typing assumes the laptop uses a US layout.
 
 ### Security
 
 Whoever has the link in the QR code can control the laptop. The connection is
-encrypted, the key stays on the two devices (`~/.config/palmpad`), one phone can be
-connected at a time, and other websites are refused.
+encrypted, the key stays on the two devices (`~/.config/palmpad`), and one phone can
+be connected at a time. Without the key, a direct connection gets no reply at all.
 
 ## Development
 
 ```bash
 ~/.local/share/palmpad/venv/bin/pip install -r requirements-dev.txt
 ~/.local/share/palmpad/venv/bin/python -m pytest
-node --test tests/contacts.test.mjs
+node --test tests/*.test.mjs
 ```
 
-- `python -m tests.dev_server` runs the page against a recording touchpad, so nothing
-  on the laptop moves.
-- `python3 -m tests.live_check` performs every gesture on the real desktop and reports
-  what happened. Leave the laptop alone while it runs.
+- `python -m tests.dev_server` runs the page against recording devices, so nothing on
+  the laptop moves.
+- `python3 -m tests.live_check` performs gestures and typing on the real desktop and
+  reports what happened. Leave the laptop alone while it runs.
 
 ## Next
 
 - Start at login and reconnect by itself
-- Native Android app: no browser warning, no clash with system gestures
 - Windows: its public input-injection function accepts touch and pen but not touchpad,
   so it needs either a signed driver or keyboard shortcuts standing in for swipes

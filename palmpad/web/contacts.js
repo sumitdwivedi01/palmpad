@@ -8,6 +8,7 @@ export const MM_PER_PX = 25.4 / 160;
 
 const MAX_FINGERS = 5;
 const MAX_CONTACTS = 16;
+const HEADER_BYTES = 9;
 
 // A fingertip is usually 6-12 mm across, the edge of a palm 20 mm or more.
 const PALM_MM = 17;
@@ -25,6 +26,7 @@ export class Contacts {
     this.fingers = new Map(); // pointerId -> finger
     this.palms = new Set(); // pointerIds ignored until they lift
     this.cancelled = []; // reported once, in the next frame
+    this.sequence = 0;
   }
 
   // `touch` is {pointerId, x, y, size, time}: CSS pixels relative to the pad.
@@ -86,14 +88,16 @@ export class Contacts {
   encode(timeMs, buttons, scale = 1) {
     const all = [...this.fingers.values(), ...this.cancelled].slice(0, MAX_CONTACTS);
     const firstCancelled = this.fingers.size;
-    const view = new DataView(new ArrayBuffer(8 + all.length * 6));
+    const view = new DataView(new ArrayBuffer(HEADER_BYTES + all.length * 6));
+    this.sequence = (this.sequence + 1) & 0xffff;
     view.setUint8(0, 1);
-    view.setUint8(1, buttons);
-    view.setUint8(2, all.length);
+    view.setUint8(1, all.length);
+    view.setUint16(2, this.sequence, true);
     view.setUint32(4, Math.round(timeMs * 10) >>> 0, true);
+    view.setUint8(8, buttons);
     const toUnits = MM_PER_PX * UNITS_PER_MM * scale;
     all.forEach((finger, index) => {
-      const at = 8 + index * 6;
+      const at = HEADER_BYTES + index * 6;
       view.setUint8(at, finger.id);
       view.setUint8(at + 1, index >= firstCancelled ? 1 : 0);
       view.setUint16(at + 2, clampU16(finger.x * toUnits), true);

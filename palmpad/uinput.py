@@ -1,6 +1,6 @@
-"""Linux backend: create a virtual touchpad through /dev/uinput.
+"""Linux backend: create a virtual touchpad and keyboard through /dev/uinput.
 
-Three properties decide how libinput treats the device:
+Three properties decide how libinput treats the touchpad:
 
 * Bluetooth bus: libinput calls the touchpad "external". Built-in touchpads are
   switched off while you type and when the lid is closed, and have dead edges.
@@ -8,6 +8,10 @@ Three properties decide how libinput treats the device:
   strip is reserved for clicking and does not move the pointer.
 * A true resolution in units/mm: tap, scroll and swipe thresholds are in
   millimetres, so the phone has to report its real size.
+
+The keyboard needs a different product number. libinput pairs an external touchpad
+with a keyboard that has the same numbers, and then ignores the touchpad while that
+keyboard is typing.
 """
 
 from __future__ import annotations
@@ -15,17 +19,20 @@ from __future__ import annotations
 import fcntl
 import os
 import struct
+from collections.abc import Iterable, Mapping
 
 from . import touchpad as t
+from .keyboard import KEYS
 from .protocol import UNITS_PER_MM
 
 DEVICE_PATH = "/dev/uinput"
-DEVICE_NAME = "PalmPad Virtual Touchpad"
 
 BUS_BLUETOOTH = 0x05
+VENDOR = 0  # "none"
+TOUCHPAD_PRODUCT, KEYBOARD_PRODUCT = 1, 2
 INPUT_PROP_POINTER = 0x00
 
-_KEYS = (
+_TOUCHPAD_KEYS = (
     t.BTN_LEFT, t.BTN_RIGHT, t.BTN_TOUCH, t.BTN_TOOL_FINGER, t.BTN_TOOL_DOUBLETAP,
     t.BTN_TOOL_TRIPLETAP, t.BTN_TOOL_QUADTAP, t.BTN_TOOL_QUINTTAP,
 )
@@ -64,39 +71,46 @@ def check_access() -> None:
         )
 
 
-class UinputSink:
-    def __init__(self, max_x: int, max_y: int) -> None:
+class _Device:
+    """A virtual input device that exists until close()."""
+
+    def __init__(
+        self,
+        name: str,
+        product: int,
+        keys: Iterable[int],
+        axes: Mapping[int, tuple[int, int]] | None = None,  # code -> (maximum, resolution)
+        properties: Iterable[int] = (),
+    ) -> None:
         check_access()
         self._fd = os.open(DEVICE_PATH, os.O_WRONLY | os.O_NONBLOCK | os.O_CLOEXEC)
         try:
-            self._create(max_x, max_y)
+            self._create(name, product, keys, axes or {}, properties)
         except BaseException:
             os.close(self._fd)
             raise
 
-    def _create(self, max_x: int, max_y: int) -> None:
+    def _create(
+        self,
+        name: str,
+        product: int,
+        keys: Iterable[int],
+        axes: Mapping[int, tuple[int, int]],
+        properties: Iterable[int],
+    ) -> None:
         fd = self._fd
-        for event_type in (t.EV_KEY, t.EV_ABS):
-            fcntl.ioctl(fd, UI_SET_EVBIT, event_type)
-        for key in _KEYS:
+        fcntl.ioctl(fd, UI_SET_EVBIT, t.EV_KEY)
+        for key in keys:
             fcntl.ioctl(fd, UI_SET_KEYBIT, key)
-        fcntl.ioctl(fd, UI_SET_PROPBIT, INPUT_PROP_POINTER)
-
-        axes = {
-            t.ABS_X: (max_x, UNITS_PER_MM),
-            t.ABS_Y: (max_y, UNITS_PER_MM),
-            t.ABS_MT_SLOT: (t.SLOTS - 1, 0),
-            t.ABS_MT_TRACKING_ID: (0xFFFF, 0),
-            t.ABS_MT_POSITION_X: (max_x, UNITS_PER_MM),
-            t.ABS_MT_POSITION_Y: (max_y, UNITS_PER_MM),
-        }
+        for prop in properties:
+            fcntl.ioctl(fd, UI_SET_PROPBIT, prop)
+        if axes:
+            fcntl.ioctl(fd, UI_SET_EVBIT, t.EV_ABS)
         for code, (maximum, resolution) in axes.items():
             fcntl.ioctl(fd, UI_SET_ABSBIT, code)
             # code, value, min, max, fuzz, flat, resolution
             fcntl.ioctl(fd, UI_ABS_SETUP, _ABS_SETUP.pack(code, 0, 0, maximum, 0, 0, resolution))
-
-        # Vendor/product 0 means "none"; nothing should match a real product.
-        setup = _SETUP.pack(BUS_BLUETOOTH, 0, 0, 1, DEVICE_NAME.encode(), 0)
+        setup = _SETUP.pack(BUS_BLUETOOTH, VENDOR, product, 1, name.encode(), 0)
         fcntl.ioctl(fd, UI_DEV_SETUP, setup)
         fcntl.ioctl(fd, UI_DEV_CREATE)
 
@@ -117,3 +131,26 @@ class UinputSink:
             finally:
                 os.close(self._fd)
                 self._fd = -1
+
+
+class TouchpadDevice(_Device):
+    def __init__(self, max_x: int, max_y: int) -> None:
+        super().__init__(
+            "PalmPad Virtual Touchpad",
+            TOUCHPAD_PRODUCT,
+            _TOUCHPAD_KEYS,
+            {
+                t.ABS_X: (max_x, UNITS_PER_MM),
+                t.ABS_Y: (max_y, UNITS_PER_MM),
+                t.ABS_MT_SLOT: (t.SLOTS - 1, 0),
+                t.ABS_MT_TRACKING_ID: (0xFFFF, 0),
+                t.ABS_MT_POSITION_X: (max_x, UNITS_PER_MM),
+                t.ABS_MT_POSITION_Y: (max_y, UNITS_PER_MM),
+            },
+            [INPUT_PROP_POINTER],
+        )
+
+
+class KeyboardDevice(_Device):
+    def __init__(self) -> None:
+        super().__init__("PalmPad Virtual Keyboard", KEYBOARD_PRODUCT, KEYS.values())

@@ -26,7 +26,9 @@ from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 from palmpad.clock import ClockMapper  # noqa: E402
 from palmpad.protocol import UNITS_PER_MM, Contact, Frame  # noqa: E402
 from palmpad.touchpad import Touchpad  # noqa: E402
-from palmpad.uinput import UinputSink  # noqa: E402
+from palmpad.keyboard import KEYS, pause_after, strokes  # noqa: E402
+from palmpad.touchpad import EV_KEY, EV_SYN  # noqa: E402
+from palmpad.uinput import KeyboardDevice, TouchpadDevice  # noqa: E402
 
 WIDTH_MM, HEIGHT_MM = 65, 130
 STEP = 0.008
@@ -45,7 +47,7 @@ class Hand:
     """Moves fingers on the virtual touchpad, in millimetres."""
 
     def __init__(self):
-        self.sink = UinputSink(WIDTH_MM * UNITS_PER_MM, HEIGHT_MM * UNITS_PER_MM)
+        self.sink = TouchpadDevice(WIDTH_MM * UNITS_PER_MM, HEIGHT_MM * UNITS_PER_MM)
         self.pad = Touchpad(self.sink, WIDTH_MM * UNITS_PER_MM, HEIGHT_MM * UNITS_PER_MM)
 
     def put(self, points, cancelled=False, stamp=None):
@@ -88,9 +90,9 @@ class Hand:
 
 
 class Check(Gtk.Application):
-    def __init__(self, swipes_only=False):
+    def __init__(self, only=None):
         super().__init__(application_id="io.palmpad.LiveCheck")
-        self.swipes_only = swipes_only
+        self.only = only
         self.events, self.results, self.lock = [], {}, threading.Lock()
 
     def log(self, kind, **data):
@@ -141,16 +143,20 @@ class Check(Gtk.Application):
         hand = Hand()
         try:
             time.sleep(1.5)
-            self.take(0)
-            hand.glide([(15, 30)], [(40, 45)], 0.5)
+            self.centre(hand)
+            hand.glide([(15, 30)], [(40, 40)], 0.5)
             moves = [d for _, k, d in self.take() if k == "motion"]
             if not moves or not self.window.is_active():
-                raise RuntimeError("the test window is not in front, so nothing was clicked")
+                state = f"{len(moves)} movements, focused: {self.window.is_active()}"
+                raise RuntimeError(f"the test window is not in front ({state}), so nothing was clicked")
             self.results["move"] = f"{len(moves)} steps, {travel(moves):.0f} px"
-            if not self.swipes_only:
+            if self.only in (None, "gestures"):
                 self.taps_and_scrolls(hand)
                 self.jitter(hand)
-            self.swipes(hand)
+            if self.only in (None, "typing"):
+                self.typing(hand)
+            if self.only in (None, "swipes"):
+                self.swipes(hand)
         finally:
             hand.pad.release_all(time.monotonic_ns())
             time.sleep(0.25)
@@ -205,6 +211,69 @@ class Check(Gtk.Application):
         moves = [d for _, k, d in self.take() if k == "motion"]
         self.results["clean 30 mm glide"] = f"{travel(moves):.0f} px"
 
+    def typing(self, hand):
+        field = self.on_screen(self.show_text_field)
+        device = KeyboardDevice()
+
+        def send(steps):
+            for step in steps:
+                if not self.window.is_active():
+                    raise RuntimeError("the test window lost focus, so typing stopped")
+                if step:
+                    device.emit([*((EV_KEY, *change) for change in step), (EV_SYN, 0, 0)], time.monotonic_ns())
+                time.sleep(pause_after(step))
+
+        def content():
+            time.sleep(0.5)
+            return self.on_screen(lambda: field.get_buffer().get_property("text"))
+
+        def shortcut(*names):
+            codes = [KEYS[name] for name in names]
+            send([[(code, 1)] for code in codes] + [[(code, 0)] for code in reversed(codes)])
+
+        def clear():
+            shortcut("ControlLeft", "KeyA")
+            shortcut("Backspace")
+
+        try:
+            time.sleep(1.2)
+            for name, text in {
+                "typing, every symbol": "Hello, World! 0123456789 @#$%^&*()_+-=[]{};:'\"\\|,.<>/?`~",
+                "typing, 200 characters at once": "the quick brown fox jumps " * 8,
+                "typing, Hindi and emoji": "नमस्ते, आप कैसे हैं? 👍🏽 é ñ ₹500",
+            }.items():
+                send(strokes(text))
+                got = content()
+                self.results[name] = "exact" if got == text else {"wanted": text, "got": got}
+                clear()
+            self.results["Ctrl+A, Backspace"] = "cleared" if content() == "" else "not cleared"
+
+            self.centre(hand)
+            send(strokes("typing"))
+            hand.glide([(15, 40)], [(35, 40)], 0.3)
+            moves = [d for _, k, d in self.take() if k == "motion"]
+            self.results["touchpad right after typing"] = f"{travel(moves):.0f} px"
+        finally:
+            device.close()
+
+    def show_text_field(self):
+        field = Gtk.TextView(monospace=True, wrap_mode=Gtk.WrapMode.WORD)
+        self.window.set_child(field)
+        field.grab_focus()
+        return field
+
+    def on_screen(self, function):
+        """Run something in the window's own thread and wait for its result."""
+        done, box = threading.Event(), []
+
+        def run():
+            box.append(function())
+            done.set()
+
+        GLib.idle_add(run)
+        done.wait(5)
+        return box[0]
+
     def swipes(self, hand):
         # Desktops may ignore window-switching swipes over a full-screen window.
         GLib.idle_add(self.open_second_window)
@@ -231,9 +300,13 @@ class Check(Gtk.Application):
         ] or "no change"
 
     def centre(self, hand):
-        """Push the pointer towards the left so a rightward glide has room."""
-        for _ in range(4):
+        """Park the pointer left of the middle. At a screen edge it may be over a dock."""
+        for _ in range(2):
+            hand.glide([(32, 20)], [(32, 110)], 0.15)
+        hand.glide([(32, 80)], [(32, 45)], 0.3)
+        for _ in range(3):
             hand.glide([(55, 40)], [(10, 40)], 0.12)
+        hand.glide([(20, 40)], [(35, 40)], 0.2)
         self.take(0.4)
 
 
@@ -249,13 +322,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--wait-idle", type=float, default=0)
     parser.add_argument("--give-up", type=float, default=540)
-    parser.add_argument("--swipes-only", action="store_true")
+    parser.add_argument("--only", choices=["gestures", "typing", "swipes"])
     args = parser.parse_args()
     deadline = time.monotonic() + args.give_up
     while idle_seconds() < args.wait_idle:
         if time.monotonic() > deadline:
             sys.exit("The laptop was in use the whole time; nothing was tested.")
         time.sleep(1)
-    app = Check(args.swipes_only)
+    app = Check(args.only)
     app.run([])
     print(json.dumps(app.results, indent=1))

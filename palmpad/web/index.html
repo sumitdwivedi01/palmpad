@@ -4,29 +4,89 @@
     <meta charset="utf-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content"
     />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self' ws: wss:; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
     <meta name="theme-color" content="#0b0d10" />
+    <meta name="description" content="Use your phone as your laptop's touchpad and keyboard." />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <title>PalmPad</title>
-    <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="/static/style.css" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <link rel="stylesheet" href="style.css" />
   </head>
-  <body>
+  <body data-screen="menu">
     <header id="bar">
-      <span id="status" role="status" data-state="connecting">Connecting</span>
-      <button id="open-settings" type="button">Settings</button>
+      <button id="back" type="button"><span aria-hidden="true">‹</span> Menu</button>
+      <span id="status" role="status" data-state="offline">Not connected</span>
     </header>
 
-    <main id="stage" aria-label="Touchpad">
-      <div id="palm"><span>Palm rest</span></div>
-      <div id="dots" aria-hidden="true"></div>
+    <main id="menu">
+      <h1>PalmPad</h1>
+      <nav aria-label="Choose what to use">
+        <button type="button" data-open="touchpad">
+          <svg viewBox="0 0 36 60" aria-hidden="true">
+            <rect class="phone" x="1.5" y="1.5" width="33" height="57" rx="6" />
+            <path class="phone" d="M2 41h32" />
+            <circle class="touch" cx="18" cy="21" r="6" />
+          </svg>
+          <span><b>Touchpad</b>Rest your palm and use every gesture</span>
+        </button>
+        <button type="button" data-open="keyboard">
+          <svg viewBox="0 0 36 60" aria-hidden="true">
+            <rect class="phone" x="1.5" y="1.5" width="33" height="57" rx="6" />
+            <path class="phone" d="M2 33h32" />
+            <path class="keys" d="M7 40h22M7 46h22M7 52h3M14 52h8M26 52h3" />
+          </svg>
+          <span><b>Keyboard</b>Laptop keys, with a touchpad above</span>
+        </button>
+        <button type="button" data-open="typing">
+          <svg viewBox="0 0 36 60" aria-hidden="true">
+            <rect class="phone" x="1.5" y="1.5" width="33" height="57" rx="6" />
+            <path class="phone" d="M2 18h32" />
+            <path class="text" d="M7 10h13" />
+            <path class="touch" d="M24 6v8" />
+          </svg>
+          <span><b>Phone typing</b>Your own keyboard, voice and any language</span>
+        </button>
+      </nav>
+      <footer>
+        <button id="install" type="button" hidden>Install app</button>
+        <button id="open-settings" type="button">Settings</button>
+      </footer>
     </main>
 
-    <section id="cover">
-      <h1 id="cover-title">Connecting to your laptop</h1>
+    <section id="typing" aria-label="Phone typing">
+      <textarea
+        id="typed"
+        rows="2"
+        aria-label="Text to type on the laptop"
+        placeholder="Type here. It appears on your laptop."
+        autocapitalize="none"
+        autocomplete="off"
+        spellcheck="false"
+      ></textarea>
+      <div id="typing-keys" class="keys-row"></div>
+    </section>
+
+    <div id="stage" aria-label="Touchpad">
+      <div id="palm"><span>Palm rest</span></div>
+      <div id="dots" aria-hidden="true"></div>
+    </div>
+
+    <section id="keys" aria-label="Keyboard"></section>
+
+    <p id="hint" role="status" hidden></p>
+
+    <section id="cover" hidden>
+      <h2 id="cover-title"></h2>
       <p id="cover-text"></p>
       <button id="cover-action" type="button" hidden></button>
     </section>
@@ -34,27 +94,22 @@
     <dialog id="settings" aria-labelledby="settings-title">
       <form method="dialog">
         <h2 id="settings-title">Settings</h2>
-
         <label class="slider">
           <span>Palm rest size <output id="palm-value"></output></span>
           <input id="palm-size" type="range" min="0" max="50" step="5" />
         </label>
-
         <label class="slider">
           <span>Pointer speed <output id="speed-value"></output></span>
           <input id="speed" type="range" min="0.6" max="1.8" step="0.1" />
         </label>
-
         <label class="toggle">
-          <span>Vibrate on tap</span>
+          <span>Vibrate on taps and keys</span>
           <input id="haptics" type="checkbox" />
         </label>
-
         <label class="toggle">
           <span>Hold still to grab and drag</span>
           <input id="hold-drag" type="checkbox" />
         </label>
-
         <h3>Gestures</h3>
         <dl>
           <dt>Tap</dt>
@@ -68,11 +123,10 @@
           <dt>Three or four fingers</dt>
           <dd>Whatever your laptop's touchpad does</dd>
         </dl>
-
         <button type="submit">Done</button>
       </form>
     </dialog>
 
-    <script type="module" src="/static/app.js"></script>
+    <script type="module" src="app.js"></script>
   </body>
 </html>

@@ -1,20 +1,34 @@
-import { Contacts, MM_PER_PX, TAP_MOVE_MM, TAP_MS } from "/static/contacts.js";
+// Screens, settings and the connection. The touch surface is in pad.js, the
+// on-screen keyboard in keys.js, phone typing in typing.js.
 
-const HOLD_MS = 400;
-const HOLD_MOVE_MM = 1;
+import { MM_PER_PX } from "./contacts.js";
+import { TYPING_KEYS, buildKeys } from "./keys.js";
+import { openLink, parsePairing } from "./link.js";
+import { createPad } from "./pad.js";
+import { mirrorTyping } from "./typing.js";
+
+const VERSION = 2; // also in protocol.py
 const PING_MS = 1000;
-const BUTTON_LEFT = 1;
-// Skip position-only frames when this much is still waiting to be sent. Every
-// frame carries the full state, so skipping loses nothing but staleness.
-const BACKLOG_BYTES = 1024;
-
-const CLOSE_BAD_KEY = 4001;
-const CLOSE_REPLACED = 4002;
+const LOST_AFTER_MS = 4000;
+const BACK_TWICE_MS = 2000;
 
 const $ = (id) => document.getElementById(id);
-const stage = $("stage");
-const cover = $("cover");
-const dots = $("dots");
+const store = {
+  get(name) {
+    try {
+      return JSON.parse(localStorage.getItem(name));
+    } catch {
+      return null;
+    }
+  },
+  set(name, value) {
+    try {
+      localStorage.setItem(name, JSON.stringify(value));
+    } catch {
+      // Private browsing: it simply lasts for this visit.
+    }
+  },
+};
 
 // ---------------------------------------------------------------- settings
 
@@ -23,24 +37,8 @@ const settings = {
   speed: 1,
   haptics: true,
   holdDrag: false,
-  ...readJson("palmpad-settings"),
+  ...store.get("palmpad-settings"),
 };
-
-function readJson(name) {
-  try {
-    return JSON.parse(localStorage.getItem(name)) ?? {};
-  } catch {
-    return {};
-  }
-}
-
-function save(name, value) {
-  try {
-    localStorage.setItem(name, value);
-  } catch {
-    // Private browsing: settings simply last for this visit.
-  }
-}
 
 function applySettings() {
   document.documentElement.style.setProperty("--palm", `${settings.palm}%`);
@@ -55,110 +53,114 @@ function applySettings() {
 
 function changeSetting(name, value) {
   settings[name] = value;
-  save("palmpad-settings", JSON.stringify(settings));
+  store.set("palmpad-settings", settings);
   applySettings();
 }
 
 $("palm-size").addEventListener("input", (e) => changeSetting("palm", Number(e.target.value)));
 $("speed").addEventListener("input", (e) => changeSetting("speed", Number(e.target.value)));
-$("speed").addEventListener("change", () => sendSize("resize"));
+$("speed").addEventListener("change", () => ready && link.send(JSON.stringify({ t: "size", ...size() })));
 $("haptics").addEventListener("change", (e) => changeSetting("haptics", e.target.checked));
 $("hold-drag").addEventListener("change", (e) => changeSetting("holdDrag", e.target.checked));
-$("open-settings").addEventListener("click", () => {
-  letGo();
-  $("settings").showModal();
-});
-applySettings();
+$("open-settings").addEventListener("click", () => $("settings").showModal());
+
+const vibrate = (ms) => settings.haptics && navigator.vibrate?.(ms);
+
+// ----------------------------------------------------------------- pairing
+
+function loadPairing() {
+  const saved = store.get("palmpad-laptop");
+  const scanned = parsePairing(location.hash);
+  if (!scanned) return saved;
+  // The laptop's address differs per network, so remember the recent ones.
+  if (scanned.addresses && saved?.fingerprint === scanned.fingerprint) {
+    scanned.addresses = [...new Set([...scanned.addresses, ...saved.addresses])].slice(0, 6);
+  }
+  store.set("palmpad-laptop", scanned);
+  return scanned;
+}
+
+const pairing = loadPairing();
 
 // -------------------------------------------------------------- connection
 
-const hashKey = location.hash.slice(1);
-if (hashKey) save("palmpad-key", hashKey);
-const key = hashKey || safeGet("palmpad-key");
-
-let socket = null;
+let link = null;
 let ready = false;
-let started = false;
 let retryDelay = 300;
 let retryTimer = 0;
-let sentSize = "";
+let lastHeard = 0;
 
-function safeGet(name) {
-  try {
-    return localStorage.getItem(name) ?? "";
-  } catch {
-    return "";
-  }
+// The virtual touchpad only has to be large enough for every screen layout.
+// One size for all of them means it never has to be replaced while in use.
+function size() {
+  const longest = Math.max(screen.width, screen.height, innerWidth, innerHeight);
+  const mm = longest * MM_PER_PX * settings.speed;
+  return { w: mm, h: mm };
 }
 
 function connect() {
   clearTimeout(retryTimer);
-  if (!key) {
+  if (!pairing) {
     setStatus("offline", "Not paired");
-    showCover("Scan the code again", "Open PalmPad by scanning the QR code shown on your laptop.");
+    showCover("Scan the code on your laptop", "Start PalmPad on the laptop, then scan its QR code with this phone's camera.");
     return;
   }
-  const scheme = location.protocol === "https:" ? "wss" : "ws";
-  const ws = new WebSocket(`${scheme}://${location.host}/ws`);
-  ws.binaryType = "arraybuffer";
-  socket = ws;
-  // On a dead network the browser can wait a minute before giving up.
-  const giveUp = setTimeout(() => ws.close(), 4000);
-
-  ws.onopen = () => sendSize("hello");
-  ws.onmessage = (event) => {
-    const message = JSON.parse(event.data);
-    if (message.t === "ready") {
-      clearTimeout(giveUp);
-      ready = true;
-      retryDelay = 300;
-      setStatus("ready", "Connected");
-      if (started) hideCover();
-      else showStart();
-    } else if (message.t === "pong") {
-      setStatus("ready", `Connected, ${Math.round(performance.now() - message.c)} ms`);
-    }
-  };
-  ws.onclose = (event) => {
-    clearTimeout(giveUp);
-    if (socket !== ws) return;
-    ready = false;
-    sentSize = "";
-    contacts.cancelAll();
-    contacts.cancelled = [];
-    setHeld(false);
-    drawDots();
-    setStatus("offline", "Not connected");
-    if (event.code === CLOSE_BAD_KEY) {
-      showCover("This phone isn't paired", "Scan the QR code shown on your laptop to pair it.");
-    } else if (event.code === CLOSE_REPLACED) {
-      showCover("Another phone took over", "Only one phone can control the laptop at a time.", {
-        label: "Use this phone",
-        run: connect,
-      });
-    } else {
-      showCover("Looking for your laptop", "Check that PalmPad is running and that both devices are on the same Wi-Fi or hotspot.");
-      retryTimer = setTimeout(connect, retryDelay);
-      retryDelay = Math.min(retryDelay * 1.6, 3000);
-    }
-  };
+  let farewell = null;
+  const current = openLink(pairing, {
+    onopen() {
+      lastHeard = performance.now();
+      current.send(JSON.stringify({ t: "hello", v: VERSION, key: pairing.key, ...size() }));
+    },
+    onmessage(text) {
+      lastHeard = performance.now();
+      const message = JSON.parse(text);
+      if (message.t === "ready") onReady();
+      else if (message.t === "pong") setStatus("ready", `${Math.round(lastHeard - message.c)} ms`);
+      else if (message.t === "bye") farewell = message.why;
+    },
+    onclose() {
+      if (link === current) onLost(farewell);
+    },
+  });
+  link = current;
 }
 
-function sendSize(kind) {
-  if (socket?.readyState !== WebSocket.OPEN) return;
-  if (kind === "resize" && !ready) return;
-  const w = stage.clientWidth * MM_PER_PX * settings.speed;
-  const h = stage.clientHeight * MM_PER_PX * settings.speed;
-  const size = `${w}x${h}`;
-  if (kind === "resize" && size === sentSize) return;
-  sentSize = size;
-  const message = { t: kind, w, h };
-  if (kind === "hello") message.key = key;
-  socket.send(JSON.stringify(message));
+function onReady() {
+  ready = true;
+  retryDelay = 300;
+  setStatus("ready", "Connected");
+  $("cover").hidden = true;
+  // An installed app is already full screen, so it can go straight back to work.
+  if (firstConnection && isInstalled()) show(store.get("palmpad-screen") ?? "menu");
+  firstConnection = false;
+}
+let firstConnection = true;
+
+const FAREWELLS = {
+  key: ["This phone isn't paired", "Scan the QR code shown on your laptop to pair it."],
+  version: ["PalmPad needs an update", "Update PalmPad on your laptop, then reload this page.", ["Reload", () => location.reload()]],
+  replaced: ["Another phone took over", "Only one phone can control the laptop at a time.", ["Use this phone", connect]],
+  touchpad: ["The laptop refused", "PalmPad couldn't create its touchpad. The laptop's terminal says why.", ["Try again", connect]],
+};
+
+function onLost(why) {
+  ready = false;
+  pad.letGo();
+  keys.releaseAll();
+  setStatus("offline", "Not connected");
+  if (FAREWELLS[why]) {
+    showCover(...FAREWELLS[why]);
+    return;
+  }
+  showCover("Looking for your laptop", "Check that PalmPad is running and that both are on the same Wi-Fi or hotspot. On a new network, scan the code again.");
+  retryTimer = setTimeout(connect, retryDelay);
+  retryDelay = Math.min(retryDelay * 1.6, 3000);
 }
 
 setInterval(() => {
-  if (ready) socket.send(JSON.stringify({ t: "ping", c: performance.now() }));
+  if (!ready) return;
+  if (performance.now() - lastHeard > LOST_AFTER_MS) link.close();
+  else link.send(JSON.stringify({ t: "ping", c: performance.now() }));
 }, PING_MS);
 
 function setStatus(state, text) {
@@ -170,31 +172,68 @@ function showCover(title, text, action) {
   $("cover-title").textContent = title;
   $("cover-text").textContent = text;
   $("cover-action").hidden = !action;
-  if (action) {
-    $("cover-action").textContent = action.label;
-    $("cover-action").onclick = action.run;
+  if (action) [$("cover-action").textContent, $("cover-action").onclick] = action;
+  $("cover").hidden = false;
+}
+
+// ----------------------------------------------------------------- screens
+
+let screenName = "menu";
+let lastBack = -Infinity;
+const isInstalled = () => matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone;
+
+function show(name) {
+  pad.letGo();
+  keys.releaseAll();
+  screenName = name;
+  document.body.dataset.screen = name;
+  $("hint").hidden = true;
+  store.set("palmpad-screen", name);
+  if (name === "typing") $("typed").focus();
+  else $("typed").blur();
+  if (name !== "menu") {
+    // Going back should lead to the menu, not out of the page.
+    if (history.state?.screen !== "open") history.pushState({ screen: "open" }, "");
+    keepAwake();
   }
-  cover.hidden = false;
 }
 
-function hideCover() {
-  cover.hidden = true;
-}
-
-function showStart() {
-  showCover("Connected", "Rest your palm on the lower part of the screen and use your fingers above it.", {
-    label: "Start",
-    run: start,
+for (const button of document.querySelectorAll("[data-open]")) {
+  button.addEventListener("click", () => {
+    vibrate(8);
+    show(button.dataset.open);
+    // The phone's keyboard can cover a full-screen page without telling it.
+    setFullScreen(button.dataset.open !== "typing");
   });
 }
 
-// Full screen, keep-awake and vibration are only allowed after a tap.
-async function start() {
-  started = true;
-  hideCover();
-  keepAwake();
+$("back").addEventListener("click", () => {
+  vibrate(8);
+  show("menu");
+});
+
+// Android's back swipe starts at the screen edge, where a finger on the touchpad
+// often is. Asking twice keeps it from closing the touchpad by accident.
+window.addEventListener("popstate", () => {
+  if (screenName === "menu") return;
+  if (performance.now() - lastBack < BACK_TWICE_MS) {
+    show("menu");
+    return;
+  }
+  lastBack = performance.now();
+  history.pushState({ screen: "open" }, "");
+  $("hint").textContent = "Go back again for the menu";
+  $("hint").hidden = false;
+  setTimeout(() => ($("hint").hidden = true), BACK_TWICE_MS);
+});
+
+async function setFullScreen(on) {
   try {
-    await document.documentElement.requestFullscreen?.({ navigationUI: "hide" });
+    if (on && !document.fullscreenElement) {
+      await document.documentElement.requestFullscreen?.({ navigationUI: "hide" });
+    } else if (!on && document.fullscreenElement) {
+      await document.exitFullscreen();
+    }
   } catch {
     // Not available on iPhone; Add to Home Screen gives the same result there.
   }
@@ -210,188 +249,70 @@ async function keepAwake() {
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
-    letGo();
-  } else if (started) {
+    pad.letGo();
+    keys.releaseAll();
+  } else if (screenName !== "menu") {
     keepAwake();
-    if (!ready && socket?.readyState !== WebSocket.CONNECTING) connect();
   }
 });
 
-let resizeTimer = 0;
-new ResizeObserver(() => {
-  letGo();
-  clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => sendSize("resize"), 200);
-}).observe(stage);
+// iPhones lay the keyboard over the page instead of making room for it.
+visualViewport?.addEventListener("resize", () => {
+  document.body.style.height = `${visualViewport.height}px`;
+  scrollTo(0, 0);
+});
 
-// ------------------------------------------------------------------ touch
-
-const contacts = new Contacts();
-let held = false;
-let holdTimer = 0;
-let mostFingers = 0;
-let pendingTime = 0;
-let flushQueued = false;
-
-function toTouch(event) {
-  const box = stage.getBoundingClientRect();
-  return {
-    pointerId: event.pointerId,
-    x: event.clientX - box.left,
-    y: event.clientY - box.top,
-    size: Math.max(event.width || 0, event.height || 0),
-    time: event.timeStamp,
-  };
-}
-
-const restTop = () => stage.clientHeight * (1 - settings.palm / 100);
-
-function send(time, urgent) {
-  if (!ready) return;
-  if (!urgent && socket.bufferedAmount > BACKLOG_BYTES) return;
-  socket.send(contacts.encode(time, held ? BUTTON_LEFT : 0, settings.speed));
-}
-
-// Each finger's movement arrives as its own event. Waiting for the current
-// batch to finish puts fingers that moved together into the same frame.
-const batchEnd = new MessageChannel();
-batchEnd.port1.onmessage = () => flushMoves();
-
-function queueMove(time) {
-  pendingTime = Math.max(pendingTime, time);
-  if (flushQueued) return;
-  flushQueued = true;
-  batchEnd.port2.postMessage(0);
-}
-
-function flushMoves() {
-  if (!flushQueued) return;
-  flushQueued = false;
-  send(pendingTime, contacts.cancelled.length > 0);
-  drawDots();
-}
-
-function onDown(event) {
-  if (event.pointerType === "mouse" && event.button !== 0) return;
-  flushMoves();
-  const touch = toTouch(event);
-  if (!contacts.down(touch, restTop())) return;
-  mostFingers = Math.max(mostFingers, contacts.fingers.size);
-  armHold();
-  send(touch.time, true);
-  drawDots();
-}
-
-function onMove(event) {
-  const touch = toTouch(event);
-  if (!contacts.move(touch, restTop())) return;
-  if (holdTimer && [...contacts.fingers.values()].some((f) => f.travel > HOLD_MOVE_MM)) {
-    clearHold();
-  }
-  queueMove(touch.time);
-}
-
-function onUp(event) {
-  flushMoves();
-  const touch = toTouch(event);
-  const finger = contacts.up(touch);
-  if (!finger) return;
-  clearHold();
-  if (contacts.fingers.size === 0) {
-    const quick = touch.time - finger.startTime < TAP_MS && finger.travel < TAP_MOVE_MM;
-    if (quick && !held && settings.haptics) navigator.vibrate?.(8);
-    setHeld(false);
-    mostFingers = 0;
-  }
-  send(touch.time, true);
-  drawDots();
-}
-
-function onCancel(event) {
-  flushMoves();
-  if (!contacts.cancel(event.pointerId)) return;
-  clearHold();
-  if (contacts.fingers.size === 0) {
-    setHeld(false);
-    mostFingers = 0;
-  }
-  send(event.timeStamp, true);
-  drawDots();
-}
-
-function letGo() {
-  flushQueued = false;
-  clearHold();
-  setHeld(false);
-  mostFingers = 0;
-  if (contacts.fingers.size) {
-    contacts.cancelAll();
-    send(performance.now(), true);
-  }
-  drawDots();
-}
-
-function armHold() {
-  clearHold();
-  if (!settings.holdDrag || mostFingers !== 1) return;
-  holdTimer = setTimeout(() => {
-    holdTimer = 0;
-    setHeld(true);
-    if (settings.haptics) navigator.vibrate?.(18);
-    send(performance.now(), true);
-  }, HOLD_MS);
-}
-
-function clearHold() {
-  clearTimeout(holdTimer);
-  holdTimer = 0;
-}
-
-function setHeld(value) {
-  held = value;
-  dots.classList.toggle("held", value);
-}
-
-// "pointerrawupdate" reports movement as soon as the screen senses it instead
-// of once per drawn frame. Chrome has it on https pages; Safari does not.
-const moveEvent = "onpointerrawupdate" in window ? "pointerrawupdate" : "pointermove";
-stage.addEventListener("pointerdown", onDown);
-stage.addEventListener(moveEvent, onMove);
-stage.addEventListener("pointerup", onUp);
-stage.addEventListener("pointercancel", onCancel);
-
-// Stop the browser's own zoom, text selection and long-press menu.
-for (const type of ["touchstart", "touchmove", "touchend"]) {
-  stage.addEventListener(type, (event) => event.preventDefault(), { passive: false });
-}
-for (const type of ["contextmenu", "gesturestart", "selectstart"]) {
+for (const type of ["contextmenu", "gesturestart"]) {
   document.addEventListener(type, (event) => event.preventDefault());
 }
 
-// A sideways swipe from the edge means "back" on Android. Stay on this page.
-history.pushState(null, "", location.href);
-window.addEventListener("popstate", () => history.pushState(null, "", location.href));
+// ------------------------------------------------------------------- input
 
-// ------------------------------------------------------------------- dots
+const liveLink = () => (ready ? link : null);
+const sendKey = (code, down) => liveLink()?.send(JSON.stringify({ t: "key", k: code, d: down }));
+const sendText = (text, backspaces) =>
+  liveLink()?.send(JSON.stringify({ t: "text", s: text, b: backspaces }));
 
-const dotPool = Array.from({ length: 5 }, () => dots.appendChild(document.createElement("i")));
-let drawQueued = false;
+const typing = mirrorTyping($("typed"), sendText);
+const pad = createPad($("stage"), $("dots"), {
+  link: liveLink,
+  settings,
+  palm: () => (screenName === "touchpad" ? settings.palm / 100 : 0),
+  // A click can move the laptop's cursor, so older text can't be corrected now.
+  onTap: typing.reset,
+  vibrate,
+});
+const keys = buildKeys(
+  [
+    [$("keys"), null],
+    [$("typing-keys"), TYPING_KEYS],
+  ],
+  { send: sendKey, onPress: () => vibrate(6) },
+);
 
-function drawDots() {
-  if (drawQueued) return;
-  drawQueued = true;
-  requestAnimationFrame(() => {
-    drawQueued = false;
-    const fingers = [...contacts.fingers.values()];
-    dotPool.forEach((dot, index) => {
-      const finger = fingers[index];
-      dot.classList.toggle("on", Boolean(finger));
-      if (finger) dot.style.transform = `translate(${finger.x}px, ${finger.y}px)`;
-    });
-  });
-}
+// ----------------------------------------------------------- installed app
+
+const onWebsite = location.protocol === "https:" && !/^[\d.]+$/.test(location.hostname);
+if (onWebsite) navigator.serviceWorker?.register("sw.js").catch(console.warn);
+
+// iPhones give the installed app a separate memory. Without a manifest they save
+// the full link instead, which includes the pairing.
+if (navigator.standalone === false) document.querySelector("link[rel=manifest]").remove();
+
+let installPrompt = null;
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  installPrompt = event;
+  $("install").hidden = false;
+});
+$("install").addEventListener("click", async () => {
+  await installPrompt.prompt();
+  installPrompt = null;
+  $("install").hidden = true;
+});
 
 // Scanning a new code while the page is open only changes the part after "#".
 window.addEventListener("hashchange", () => location.reload());
 
+applySettings();
 connect();

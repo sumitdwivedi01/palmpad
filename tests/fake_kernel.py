@@ -2,7 +2,10 @@
 about anything a real touchpad could not produce."""
 
 from palmpad import touchpad as t
+from palmpad.keyboard import CHARACTERS, KEYS
 
+NAMES = {code: name for name, code in KEYS.items()}
+PRINTED = {stroke: character for character, stroke in CHARACTERS.items()}
 TOOLS = {code: count for count, code in t.TOOL_BY_COUNT.items()}
 
 
@@ -51,4 +54,31 @@ class FakeKernel:
         )
 
     def close(self):
+        self.closed = True
+
+
+class FakeKeyboard:
+    """Turns key events back into the text a US keyboard layout would give."""
+
+    def __init__(self):
+        self.held = set()
+        self.log = []  # (key name, pressed)
+        self.text = ""
+        self.closed = False
+
+    def emit(self, events, time_ns):
+        assert events[-1] == (t.EV_SYN, t.SYN_REPORT, 0)
+        for kind, code, value in events[:-1]:
+            assert kind == t.EV_KEY and code in NAMES
+            assert (code in self.held) != bool(value), f"{NAMES[code]} repeated"
+            (self.held.add if value else self.held.discard)(code)
+            self.log.append((NAMES[code], bool(value)))
+            plain = not self.held & {KEYS["ControlLeft"], KEYS["AltLeft"], KEYS["MetaLeft"]}
+            if value and plain:
+                if code == KEYS["Backspace"]:
+                    self.text = self.text[:-1]
+                self.text += PRINTED.get((code, KEYS["ShiftLeft"] in self.held), "")
+
+    def close(self):
+        assert not self.held, "keys left pressed"
         self.closed = True

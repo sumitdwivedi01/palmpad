@@ -8,11 +8,11 @@ const at = (pointerId, x, y, sizeMm = 8, time = 0) => ({ pointerId, x, y, size: 
 
 function decode(buffer) {
   const view = new DataView(buffer);
-  return Array.from({ length: view.getUint8(2) }, (_, i) => ({
-    id: view.getUint8(8 + i * 6),
-    cancelled: view.getUint8(9 + i * 6) === 1,
-    x: view.getUint16(10 + i * 6, true),
-    y: view.getUint16(12 + i * 6, true),
+  return Array.from({ length: view.getUint8(1) }, (_, i) => ({
+    id: view.getUint8(9 + i * 6),
+    cancelled: view.getUint8(10 + i * 6) === 1,
+    x: view.getUint16(11 + i * 6, true),
+    y: view.getUint16(13 + i * 6, true),
   }));
 }
 
