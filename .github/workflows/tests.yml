@@ -12,19 +12,26 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Intel Macs need older versions of two packages, chosen the way the installer does.
+  INTEL_MAC: >-
+    --no-project --with-editable . --no-build-package av --no-build-package cryptography
+    --with pytest --with pytest-asyncio
+
 jobs:
+  # On an Intel Mac, because GitHub often has too few with Apple chips.
   unit:
     name: Unit tests, ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v7
-      - run: uv run pytest -q
+      - run: uv run ${{ matrix.os == 'macos-15-intel' && env.INTEL_MAC || '' }} python -m pytest -q
       - run: node --test tests/web/*.test.mjs
         if: runner.os == 'Linux'
 
@@ -96,11 +103,8 @@ jobs:
             with: --with pyobjc-framework-Cocoa
           - os: macos-15
             with: --with pyobjc-framework-Cocoa
-          # Needs older versions of two packages, like the installer.
           - os: macos-15-intel
-            with: >-
-              --no-project --no-build-package av --no-build-package cryptography
-              --with-editable . --with pyobjc-framework-Cocoa
+            with: --with pyobjc-framework-Cocoa
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -115,7 +119,7 @@ jobs:
           $open | Where-Object MainWindowTitle -eq 'Microsoft account' | Stop-Process -Force
           Get-Process WWAHost, CloudExperienceHost* -ErrorAction Ignore | Stop-Process -Force
           Start-Sleep 2
-      - run: uv run ${{ matrix.with }} python -m tests.live --swipes
+      - run: uv run ${{ matrix.os == 'macos-15-intel' && env.INTEL_MAC || '' }} ${{ matrix.with }} python -m tests.live --swipes
         env:
           PYTHONUTF8: "1"
       - name: Picture of the screen
