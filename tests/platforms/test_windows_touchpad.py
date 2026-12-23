@@ -121,8 +121,9 @@ def test_a_rejected_frame_starts_over(windows):
     windows.pad.apply(frame((1, 40, 40)), MS)
     windows.devices[0].time = 10**9
     windows.pad.apply(frame((1, 50, 40)), 9 * MS)
-    assert windows.devices[0].closed and len(windows.devices) == 2
+    assert windows.devices[0].closed
     windows.pad.apply(frame((1, 60, 40)), 17 * MS)
+    assert len(windows.devices) == 2
     assert windows.devices[1].down == {0: (150, 100)}
 
 
