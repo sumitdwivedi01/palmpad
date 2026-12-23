@@ -29,6 +29,9 @@ class Window:
     def start_typing(self):
         """The remaining checks type text."""
 
+    def come_to_front(self):
+        """Only Windows needs this: it shows messages of its own at any time."""
+
     def run(self, script):
         """Opens the window, runs `script` in another thread, then closes."""
         raise NotImplementedError

@@ -169,14 +169,13 @@ class Checks:
 
     def typing(self):
         self.window.start_typing()
-        self.window.take(0)
         for name, text in TEXTS.items():
-            self.perform(self.keyboard.plan(text))
-            got = typed(self.window.take(1))
+            got = typed(self.uninterrupted(self.perform, self.keyboard.plan(text)))
             detail = "exact" if got == text else f"wanted {text!r}, got {got!r}"
             self.report(name, got == text, detail)
-        self.perform(tap("KeyC", "MetaLeft" if self.platform.name == "macos" else "ControlLeft"))
-        keys = [data["key"] for kind, data in self.window.take() if kind == "shortcut"]
+        copy = tap("KeyC", "MetaLeft" if self.platform.name == "macos" else "ControlLeft")
+        events = self.uninterrupted(self.perform, copy)
+        keys = [data["key"] for kind, data in events if kind == "shortcut"]
         self.expect("shortcut", keys, ["c"])
         self.holding()
         self.perform(self.keyboard.plan("typing"))
@@ -197,10 +196,22 @@ class Checks:
             await asyncio.sleep(0.1)
             keyboard._worker.cancel()  # close() would close the shared device too
 
-        asyncio.run(hold())
-        got = typed(self.window.take())
+        got = typed(self.uninterrupted(lambda: asyncio.run(hold())))
         passed = set(got) == {"o"} and 8 <= len(got) <= 40
         self.report("holding a key for a second", passed, f"{len(got)} letters")
+
+    def uninterrupted(self, act, *arguments):
+        """What arrived while doing something that needs the keyboard focus. Again if
+        another window took it: that says nothing about PalmPad."""
+        for _ in range(4):
+            self.window.come_to_front()
+            self.window.take(0)
+            act(*arguments)
+            events = self.window.take(1)
+            if not any(kind == "active" and not data["on"] for kind, data in events):
+                break
+            print("Interrupted by another window", flush=True)
+        return events
 
     def perform(self, steps):
         for step in steps:

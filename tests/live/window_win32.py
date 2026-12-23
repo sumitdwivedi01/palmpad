@@ -62,7 +62,7 @@ class Win32Window(Window):
             topmost, "PalmPadCheck", "PalmPad is testing. Please leave the laptop alone.",
             popup_visible, 0, 0, *size, None, None, None, None,
         )  # fmt: skip
-        self._come_to_front()
+        self.come_to_front()
 
         def work():
             try:
@@ -76,15 +76,8 @@ class Win32Window(Window):
             user32.TranslateMessage(ctypes.byref(message))
             user32.DispatchMessageW(ctypes.byref(message))
 
-    def _come_to_front(self):
+    def come_to_front(self):
         for _ in range(8):
-            # Windows only lets a program do this right after input, so press Alt.
-            user32.keybd_event(ALT, 0, 0, 0)
-            user32.SetForegroundWindow(self._window)
-            user32.keybd_event(ALT, 0, KEY_UP, 0)
-            user32.BringWindowToTop(self._window)
-            user32.SetFocus(self._window)
-            time.sleep(0.5)
             front = user32.GetForegroundWindow()
             if front == self._window:
                 return
@@ -93,6 +86,13 @@ class Win32Window(Window):
             print(f"Another window is in front: {title.value!r}", flush=True)
             for flags in (0, KEY_UP):  # closes the start menu and search
                 user32.keybd_event(ESCAPE, 0, flags, 0)
+            time.sleep(0.5)
+            # Windows only lets a program do this right after input, so press Alt.
+            user32.keybd_event(ALT, 0, 0, 0)
+            user32.SetForegroundWindow(self._window)
+            user32.keybd_event(ALT, 0, KEY_UP, 0)
+            user32.BringWindowToTop(self._window)
+            user32.SetFocus(self._window)
             time.sleep(0.5)
 
     def _handle(self, window, message, wide, long):
