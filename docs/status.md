@@ -1,0 +1,62 @@
+# Status
+
+Last updated: 24 December 2026, version 0.4.0. Keep this page true; it is where every
+session starts.
+
+## Now
+
+PalmPad works on Linux, Windows and macOS, and picks the right way by itself. The website
+and the phone page are live, the repository is public, and one command installs or updates
+the laptop program.
+
+## What was tested how
+
+| | By a person with a phone | Automatically, real gestures on a real system |
+|---|---|---|
+| Touchpad, palm rest, Linux with GNOME | Yes, by Sumit, on Ubuntu 26.04 (an earlier version) | Yes, on the same laptop |
+| Keyboard, phone typing, website connection | **Not yet** | Yes |
+| Sway (Wayland), Openbox (X11) | Not yet | Yes, with German and French keyboards |
+| KDE Plasma, XFCE, Cinnamon | Not yet | No. They use the same libinput as those above |
+| Windows 11 (build 26200, ARM) with its own touchpad gestures | **Not yet** | Yes, including three-finger swipes |
+| Windows with PalmPad's own gestures | Not yet | Yes, on Windows Server 2025; not on Windows 10 itself |
+| macOS 15 and 26 | **Not yet** | Yes |
+| Installers | Not yet | Yes, on all three systems |
+| Four-finger gestures | Not yet | Only their recognition |
+| iPhone | Not yet | No |
+
+## Try next, with a real phone
+
+1. Linux: update, then use the keyboard and phone typing for a while.
+2. Windows 11 laptop: install, answer the network question with both boxes ticked, try
+   scrolling, pinching and three-finger swipes.
+3. Mac: install, allow Terminal under Accessibility, try the same.
+
+Write down what feels wrong, with the system and phone model, under "Known problems".
+
+## Known problems
+
+None reported yet. Limits that are by design are in [product.md](product.md#known-limits).
+
+## Ideas, most useful first
+
+- **Labels for other keyboards.** Send the laptop's layout to the phone, so the on-screen
+  keys show what they type. Linux already reads it (`layout.py`); Windows has
+  `ToUnicodeEx`, macOS `UCKeyTranslate`. An optional field in `ready` is enough.
+- **Start with the computer** and stay in the background, with an icon and a way to show
+  the code again. This would also replace the terminal window, and on macOS the permission
+  would belong to PalmPad instead of Terminal.
+- **Signed installers** for Windows and macOS. Windows then allows controlling
+  administrator windows. Needs paid certificates.
+- **Emoji and other scripts on KDE without an input method.** No good way found yet.
+- **iPhone:** find out how well it works with the palm rest.
+- **Licence.** The code is public but has none, so others may read it, not reuse it. Sumit
+  has to choose.
+
+## History
+
+| Date | What happened |
+|---|---|
+| 23 December 2026 | First version: touchpad with palm rest for Linux. Sumit used it from a real phone: 6 to 7 ms, at most 100 ms |
+| 23 December 2026 | Menu, keyboard, phone typing, connection without a certificate warning, installable page |
+| 24 December 2026 | Website on Vercel. Repository public |
+| 24 December 2026 | 0.4.0: split into a core and one folder per system. Windows and macOS. No dependence on GNOME or a US layout. Installers. Tests on real machines. These documents |

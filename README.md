@@ -1,143 +1,104 @@
 # PalmPad
 
-Use your phone as your laptop's touchpad and keyboard, over Wi-Fi or a hotspot,
-with a palm rest so your hand can lie on the phone. The story behind it is on
+Use your phone as your laptop's touchpad and keyboard, over Wi-Fi or a hotspot, with a
+palm rest so your hand can lie on the phone. Works with Windows, macOS and Linux. Nothing
+to install on the phone. The story behind it is on
 [palmpad.vercel.app](https://palmpad.vercel.app/).
 
-- **Touchpad.** The laptop sees a real multitouch touchpad, not a remote-controlled
-  mouse. Tap, scroll, pinch and three- or four-finger swipes do whatever your
-  built-in touchpad does, using the settings you already have.
-- **Keyboard.** Laptop keys with a touchpad above them. Tap Ctrl, Alt or Shift and
-  then a key, or hold them. Symbols, function, volume and brightness keys are one
-  tap away.
-- **Phone typing.** Type with the phone's own keyboard, including autocorrect, voice
-  and other languages.
+- **Touchpad.** Tap, scroll, pinch and swipe with three or four fingers. Linux and Windows
+  11 see a real touchpad, so gestures do what you have already set up. On a Mac and older
+  Windows, PalmPad recognises the gestures itself.
+- **Keyboard.** Laptop keys with a touchpad above them. Tap Ctrl, Alt or Shift and then a
+  key, or hold them.
+- **Phone typing.** Your phone's own keyboard, with autocorrect, voice and any language.
 
-**Status:** works on Ubuntu 26.04 (GNOME 50, Wayland). The touchpad with palm rest
-has been used on a real phone. The keyboard, phone typing and the website connection have been
-tested on that desktop, but not from a phone yet. Other desktops and four-finger
-gestures are untested.
+**Status:** new on Windows and macOS. Every gesture is tested automatically on real
+machines with all three systems, but so far only the Linux touchpad has been used by hand
+from a phone. [What was tested how](docs/status.md)
 
-## Start
+## Install
 
-```bash
-./start.sh
+PalmPad finds out by itself which system you have.
+
+**Windows 10 and 11**, in PowerShell:
+
+```powershell
+irm https://palmpad.vercel.app/install.ps1 | iex
 ```
 
-Scan the QR code with the phone's camera. Both devices must be on the same
-network; the phone's own hotspot works.
+**macOS and Linux**, in a terminal:
 
-The page opens from [palmpad.vercel.app](https://palmpad.vercel.app/) and connects
-straight to the laptop. What you type and touch never goes through the website. Use
-**Install app** in its menu to keep it on the phone: it then opens without internet
-and reconnects by itself.
+```bash
+curl -fsSL https://palmpad.vercel.app/install.sh | sh
+```
 
-If that doesn't connect, or the phone has no internet the first time, run
-`./start.sh --local`. The page then comes from the laptop itself, and the browser
-warns the first time because the laptop made its own certificate: choose
-**Advanced**, then **Proceed**.
+The same command updates PalmPad later. The installers
+([Windows](website/install.ps1), [macOS and Linux](website/install.sh)) are short, if you
+want to read them first; they also say how to remove it.
+
+## Use
+
+```bash
+palmpad
+```
+
+Scan the QR code with the phone's camera. Both devices must be on the same network; the
+phone's own hotspot works. Use **Install app** in the phone's menu to keep the page: it
+then opens without internet and reconnects by itself.
+
+What your system asks the first time:
+
+- **Windows:** whether PalmPad may use the network. Allow private *and* public networks,
+  because Windows counts a phone's hotspot as public.
+- **macOS:** to allow Terminal under *Privacy & Security, Accessibility*. No program may
+  move the pointer without that.
+- **Linux:** the installer may ask for your password, to allow virtual input devices.
 
 | Option | What it does |
 |---|---|
+| `--local` | Open the page from this laptop instead of the website. Works without internet, but the browser warns the first time: choose *Advanced*, then *Proceed* |
+| `--http` | Like `--local` without encryption or warning. Only for your own hotspot, because others on the network could read the pairing key |
 | `--ip ADDRESS` | Use a different address in the QR code |
 | `--port NUMBER` | Default is 47800 |
 | `--new-key` | Forget every phone paired so far |
-| `--local` | Open the page from this laptop instead of the website |
-| `--http` | Like `--local` without encryption or browser warning. Only for your own hotspot, because others on the network could read the pairing key |
 
-### Needs
+## If something doesn't work
 
-- Linux with libinput (GNOME, KDE and most others), on Wayland or X11
-- Python 3.11 or newer with `venv`, and `openssl`
+- **The phone keeps looking for the laptop.** Check that both are on the same network, and
+  that a firewall lets UDP port 47800 in (TCP with `--local`). Some guest networks keep
+  devices apart; the phone's hotspot always works. Then try `palmpad --local`.
+- **Three-finger swipes take a screenshot** (Xiaomi, OnePlus, Oppo, Realme, Vivo): turn
+  that gesture off in the phone's settings.
+- **The palm triggers "swipe up for home".** Use Android's *app pinning* or three-button
+  navigation.
+- **Windows ignores PalmPad in one program.** That program probably runs as administrator.
+- **Linux: "No permission to use /dev/uinput".** See below.
+- **iPhone:** untested. Safari follows five touches at most, and the palm uses some.
+  *Share, Add to Home Screen* gives a full screen.
 
 ### Permission
 
-PalmPad needs write access to `/dev/uinput`. If it says it has none, add this rule
-once and then log out and in:
+On Linux, PalmPad needs write access to `/dev/uinput`. The installer sets this up. To do
+it by hand, add this rule once and restart:
 
 ```bash
 echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/70-palmpad.rules
 ```
 
-If a firewall is on, allow UDP port 47800, or TCP with `--local`.
+## Security
 
-## Phone settings worth changing
+Whoever has the link in the QR code can control the laptop, so keep it to yourself. The
+connection is encrypted and direct; what you type and touch never goes through the
+website. The key stays on the two devices, one phone can be connected at a time, and
+without the key the laptop doesn't even answer.
 
-The phone's own gestures run before any web page sees the touch:
+## Work on it
 
-- **Three-finger screenshot** (common on Xiaomi, OnePlus, Oppo, Realme and Vivo):
-  turn it off, or it will take over three-finger swipes.
-- **Swipe up for home:** if your palm triggers it, use Android's *app pinning* or
-  switch to three-button navigation.
-- **iPhone:** Safari follows five touches at most, and the palm uses some of them.
-  Use *Share, Add to Home Screen* for full screen.
-
-## How it works
-
-```
-phone                                 laptop
-touches -> palm filter --+         +-> clock mapper -> touchpad --+
-           contacts.js   |  link   |   clock.py        touchpad.py|
-                         +---------+                              +-> /dev/uinput
-keys, text --------------+         +-> keyboard ------------------+
-keys.js, typing.js                     keyboard.py                  uinput.py
-```
-
-- **Palm rest.** A touch that starts in the rest is ignored until it lifts, even if
-  it slides up. Large contacts above the rest are treated as palms too.
-- **Steady movement over unsteady Wi-Fi.** libinput works out finger speed from event
-  times and discards movement that looks like a hardware glitch. Wi-Fi delivers
-  events in bursts, so PalmPad stamps each one with the time it happened on the phone.
-  In `live_check`, a 30 mm glide delivered in bursts moved the pointer 190 px without
-  this and 382 px with it, the same as on a perfect connection.
-- **Real size.** Tap and swipe thresholds are in millimetres, so the phone reports its
-  physical size.
-- **No stray clicks.** If the phone's system interrupts a touch, or the connection
-  drops, fingers are released slowly enough that they never count as a tap.
-
-- **No certificate warning.** The QR code carries the fingerprint of
-  the laptop's certificate. The browser checks that instead of asking a certificate
-  authority, so no server is needed to set up the connection. See `direct.py`.
-- **Late packets don't hold up new ones.** Direct connections send touches without
-  waiting for lost ones. Every frame lists all fingers, so the next one corrects it.
-- **Typing in any language.** Phone keyboards rewrite words after typing them, so the
-  text field is compared before and after each change. Characters that aren't on a US
-  keyboard are entered by their code, which needs IBus (standard on GNOME).
-
-Only `uinput.py` is specific to Linux. Typing assumes the laptop uses a US layout.
-
-### Security
-
-Whoever has the link in the QR code can control the laptop. The connection is
-encrypted, the key stays on the two devices (`~/.config/palmpad`), and one phone can
-be connected at a time. Without the key, a direct connection gets no reply at all.
-
-## Development
-
-```bash
-~/.local/share/palmpad/venv/bin/pip install -r requirements-dev.txt
-~/.local/share/palmpad/venv/bin/python -m pytest
-node --test tests/*.test.mjs
-```
-
-- `python -m tests.dev_server` runs the page against recording devices, so nothing on
-  the laptop moves.
-- `python3 -m tests.live_check` performs gestures and typing on the real desktop and
-  reports what happened. Leave the laptop alone while it runs.
-
-## Website
-
-`website/` is the about page. `website/build.sh` puts it together with the phone page
-(`palmpad/web`, served at `/app/`), and Vercel publishes the result on every push to
-`main`.
+Start with [AGENTS.md](AGENTS.md): what matters, the rules, the commands and where
+everything is explained. `./start.sh` runs PalmPad from this folder on Linux and macOS,
+`uv run palmpad` on every system.
 
 ## Contact
 
 Sumit Dwivedi: [email](mailto:sumitdwivedi056@gmail.com),
 [portfolio](https://sumitdwivedi.vercel.app/), [GitHub](https://github.com/sumitdwivedi01)
-
-## Next
-
-- Start at login and reconnect by itself
-- Windows: its public input-injection function accepts touch and pen but not touchpad,
-  so it needs either a signed driver or keyboard shortcuts standing in for swipes

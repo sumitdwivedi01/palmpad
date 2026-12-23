@@ -3,8 +3,8 @@
 Wi-Fi delivers touch frames in bursts: three frames made 8 ms apart can arrive
 within the same millisecond. libinput works out finger speed from event times,
 so arrival times would make the pointer lurch, and fast bursts get discarded as
-hardware "jumps". Every system lets us say when an input happened, so we rebuild the
-phone's original spacing here.
+hardware "jumps". So we rebuild the phone's original spacing here, and hand every frame
+on together with the time it was made.
 
 The packet with the smallest (arrival - sent) difference is the one that was
 delayed least, so that minimum is the best estimate of the clock offset. It is
