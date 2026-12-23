@@ -6,6 +6,7 @@ so "KeyQ" is the key right of Tab whatever is printed on it.
 
 from __future__ import annotations
 
+import unicodedata
 from dataclasses import dataclass
 
 # The main block of every PC keyboard has had the same numbers since the 1980s
@@ -55,3 +56,19 @@ def tap(key: str, *modifiers: str) -> list[Step]:
     hold = [Step(((name, True),)) for name in modifiers]
     release = [Step(((name, False),)) for name in reversed(modifiers)]
     return [*hold, Step(((key, True),)), Step(((key, False),)), *release]
+
+
+def is_typable(character: str) -> bool:
+    """False for control characters. Invisible joiners count: Hindi and emoji use them."""
+    return unicodedata.category(character) not in ("Cc", "Cs", "Co", "Cn")
+
+
+def plan_characters(text: str) -> list[Step]:
+    """Typing on a system that accepts characters without a key."""
+    steps = []
+    for character in text:
+        if character in "\n\t":
+            steps += tap("Enter" if character == "\n" else "Tab")
+        elif is_typable(character):
+            steps.append(Step(text=character))
+    return steps

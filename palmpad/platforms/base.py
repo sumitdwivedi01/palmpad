@@ -1,6 +1,8 @@
 """What PalmPad needs from an operating system.
 
-Each system has a folder next to this file with one class derived from Platform.
+Each system has a folder next to this file. Its system.py has the class derived from
+Platform; the other files must stay importable on every system unless they have to call
+the system itself.
 Nothing outside those folders may depend on a particular system.
 """
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ...clock import now_ns
-from ...keys import KeyChange, Step, tap
+from ...keys import KeyChange, Step, is_typable, tap
 from . import evdev as e
 from .keycodes import KEYCODES
 from .layout import Layout
@@ -26,7 +26,7 @@ class LinuxKeyboard:
             if stroke:
                 key, modifiers = stroke
                 steps += tap(key, *modifiers)
-            elif character.isprintable():
+            elif is_typable(character):
                 steps += self._by_code(character)
         return steps
 

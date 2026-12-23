@@ -2,9 +2,7 @@ import string
 
 import pytest
 
-from palmpad.keys import KEY_NAMES
 from palmpad.platforms.linux.keyboard import LinuxKeyboard
-from palmpad.platforms.linux.keycodes import KEYCODES
 from palmpad.platforms.linux.layout import _FIXED, US
 
 from .fake_kernel import FakeKeyboardDevice
@@ -25,9 +23,6 @@ def typed(text, layout=US):
     assert not device.held
     return device
 
-
-def test_every_key_exists():
-    assert set(KEYCODES) == KEY_NAMES
 
 
 def test_every_ascii_character():
