@@ -38,6 +38,8 @@ class FakeTouchpad:
 
 
 class FakeKeyboard:
+    repeats_itself = True
+
     def __init__(self):
         self.held = set()
         self.log = []  # (key name, pressed)
@@ -55,6 +57,10 @@ class FakeKeyboard:
             self.log.append((name, down))
             if (name, down) == ("Backspace", True):
                 self.text = self.text[:-1]
+
+    def repeat(self, name):
+        assert name in self.held and not self.repeats_itself
+        self.log.append((name, "repeat"))
 
     def write(self, text):
         self.text += text

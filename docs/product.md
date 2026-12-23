@@ -58,6 +58,8 @@ What three- and four-finger gestures do:
   without an input method that also don't accept text from programs (KDE Plasma without
   IBus or Fcitx, some X11 programs), characters missing from the keyboard layout, such as
   emoji, don't arrive.
+- **Several keyboard layouts on Wayland:** desktops don't tell which one is active, so
+  PalmPad assumes the first. X11, Windows and macOS are not affected.
 - **iPhone:** untested. Safari follows five touches at most, including the palm.
 - **Phones with their own three-finger gestures** (screenshots on Xiaomi, OnePlus, Oppo,
   Realme, Vivo) take those away from PalmPad until the user turns them off.

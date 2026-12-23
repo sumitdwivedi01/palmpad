@@ -29,6 +29,8 @@ class TextDevice(Protocol):
 
 
 class LinuxKeyboard:
+    repeats_itself = True
+
     def __init__(self, device: e.Sink, layout: Layout, text: TextDevice | None = None) -> None:
         self._device = device
         self._layout = layout
@@ -53,6 +55,9 @@ class LinuxKeyboard:
     def press(self, changes: list[KeyChange]) -> None:
         events = [(e.EV_KEY, KEYCODES[name], int(down)) for name, down in changes]
         self._device.emit([*events, e.END_OF_FRAME], now_ns())
+
+    def repeat(self, name: str) -> None:
+        raise AssertionError("the desktop does this")
 
     def write(self, text: str) -> None:
         assert self._text, "plan() only asks for this if there is a text device"

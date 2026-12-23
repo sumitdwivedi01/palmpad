@@ -1,11 +1,13 @@
 """Performs gestures and typing, and compares what arrived with what should have."""
 
+import asyncio
 import math
 import random
 import time
 import traceback
 
 from palmpad.clock import ClockMapper, now_ns
+from palmpad.keyboard import Keyboard
 from palmpad.keys import tap
 from palmpad.protocol import BUTTON_LEFT, UNITS_PER_MM
 from tests.hand import MS, STEP_MS, RealHand
@@ -172,11 +174,29 @@ class Checks:
         self.perform(tap("KeyC", "MetaLeft" if self.platform.name == "macos" else "ControlLeft"))
         keys = [data["key"] for kind, data in self.window.take() if kind == "shortcut"]
         self.expect("shortcut", keys, ["c"])
+        self.holding()
         self.perform(self.keyboard.plan("typing"))
         self.window.take(0)
         self.hand.glide([(15, 40)], [(35, 40)], 300, ease=True)
         moved = travel(self.window.take())
         self.report("pointer right after typing", moved > 100, f"{moved:.0f} px for 20 mm")
+
+    def holding(self):
+        """Through the program's own Keyboard, which repeats keys if the system doesn't."""
+
+        async def hold():
+            keyboard = Keyboard(lambda: self.keyboard)
+            keyboard.open()
+            keyboard.key("KeyO", True)
+            await asyncio.sleep(1)
+            keyboard.key("KeyO", False)
+            await asyncio.sleep(0.1)
+            keyboard._worker.cancel()  # close() would close the shared device too
+
+        asyncio.run(hold())
+        got = typed(self.window.take())
+        passed = set(got) == {"o"} and 8 <= len(got) <= 40
+        self.report("holding a key for a second", passed, f"{len(got)} letters")
 
     def perform(self, steps):
         for step in steps:

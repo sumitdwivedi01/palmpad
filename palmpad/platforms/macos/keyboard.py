@@ -6,8 +6,12 @@ from ...keys import KeyChange, Step, plan_characters
 from .keycodes import EXTRA_FLAGS, KEYCODES, MEDIA_KEYS, MODIFIERS
 from .quartz import Event, post_media_key
 
+_IS_REPEAT = 8  # a CGEventField number
+
 
 class MacKeyboard:
+    repeats_itself = False
+
     def __init__(self) -> None:
         self._modifiers: set[str] = set()
 
@@ -21,10 +25,13 @@ class MacKeyboard:
                 continue
             if name in MODIFIERS:
                 (self._modifiers.add if down else self._modifiers.discard)(name)
-            flags = EXTRA_FLAGS.get(name, 0)
-            for modifier in self._modifiers:
-                flags |= MODIFIERS[modifier]
-            Event.key(KEYCODES[name], down).flags(flags).post()
+            self._event(name, down).post()
+
+    def repeat(self, name: str) -> None:
+        if name in MEDIA_KEYS:
+            post_media_key(MEDIA_KEYS[name], True)
+        else:
+            self._event(name, True).set({_IS_REPEAT: 1}).post()
 
     def write(self, text: str) -> None:
         for down in (True, False):
@@ -32,6 +39,12 @@ class MacKeyboard:
 
     def close(self) -> None:
         pass
+
+    def _event(self, name: str, down: bool) -> Event:
+        flags = EXTRA_FLAGS.get(name, 0)
+        for modifier in self._modifiers:
+            flags |= MODIFIERS[modifier]
+        return Event.key(KEYCODES[name], down).flags(flags)
 
 
 def shortcut(*names: str) -> None:

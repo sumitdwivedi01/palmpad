@@ -22,6 +22,8 @@ def shortcut(*names: str) -> None:
 
 
 class WindowsKeyboard:
+    repeats_itself = False
+
     def plan(self, text: str) -> list[Step]:
         return plan_characters(text)
 
@@ -30,6 +32,9 @@ class WindowsKeyboard:
             if name in BRIGHTNESS and down:
                 backlight.change(BRIGHTNESS[name])
         press([change for change in changes if change[0] not in BRIGHTNESS])
+
+    def repeat(self, name: str) -> None:
+        self.press([(name, True)])
 
     def write(self, text: str) -> None:
         units = text.encode("utf-16-le")

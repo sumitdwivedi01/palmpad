@@ -38,11 +38,16 @@ class Touchpad(Protocol):
 
 
 class KeyboardDevice(Protocol):
+    repeats_itself: bool  # whether the system repeats a key that stays down
+
     def plan(self, text: str) -> Iterable[Step]:
         """The steps that type `text` on this system."""
 
     def press(self, changes: list[KeyChange]) -> None:
         """Keys that go down or up at the same moment."""
+
+    def repeat(self, name: str) -> None:
+        """Once more for a key that is down. Only called if not repeats_itself."""
 
     def write(self, text: str) -> None:
         """Enter characters without keys. Only called for steps from plan()."""

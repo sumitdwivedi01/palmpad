@@ -99,7 +99,13 @@ stops working, only pinching is lost.
 So PalmPad feels alike on all systems. Scrolling moves 16 px per mm. For 25 mm that is
 about 390 px; GTK gives 370 px on GNOME, Windows 11's own touchpad 930 px.
 
-## 13. Installing with uv
+## 13. Held keys
+
+Linux desktops repeat a key that stays down. Windows and macOS leave that to the keyboard,
+so a key pressed by a program does nothing more. `keyboard.py` then repeats it itself,
+after 0.5 s and every 33 ms.
+
+## 14. Installing with uv
 
 [uv](https://docs.astral.sh/uv/) brings its own Python, needs no administrator, and works
 the same on all systems. The same command updates. Python is fixed at 3.13: with 3.12 on
@@ -110,7 +116,7 @@ to compile.
 The program is installed from `main`, not from releases, so there is one thing to publish.
 If breaking changes ever become likely, switch to tagged releases.
 
-## 14. Real machines for tests
+## 15. Real machines for tests
 
 Imitations of the kernel and of Windows catch logic errors, but only real systems show
 what a tap does. GitHub's machines are free for public repositories and have real Windows

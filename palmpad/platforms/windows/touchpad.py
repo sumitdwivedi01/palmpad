@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from ...protocol import BUTTON_LEFT, BUTTON_RIGHT, UNITS_PER_MM, Contact, Frame
+from ..base import NotReady
 
 log = logging.getLogger("palmpad")
 
@@ -15,6 +16,8 @@ HIMETRIC = 100 / UNITS_PER_MM  # Windows measures in 1/100 mm
 MOST_CONTACTS = 5
 # Windows forgets a finger it hears nothing about, even if it only rests.
 REPEAT_NS = 50_000_000
+# The lock screen and permission prompts refuse input. Then try again this often.
+RETRY_NS = 500_000_000
 
 LIFTED, ON_PAD, TRUSTED = 0x0000, 0x0006, 0x4000  # see IN_RANGE and so on in user32.py
 
@@ -36,7 +39,8 @@ class SystemTouchpad:
         self, open_device: Callable[[], Device], set_button: Callable[[int, bool], None]
     ) -> None:
         self._open_device = open_device
-        self._device = open_device()
+        self._device: Device | None = open_device()
+        self._retry_ns = 0
         self._set_button = set_button  # for buttons the phone holds down
         self._buttons = 0
         self._fingers: dict[int, _Finger] = {}
@@ -71,7 +75,8 @@ class SystemTouchpad:
 
     def close(self) -> None:
         self._set_buttons(0)
-        self._device.close()
+        if self._device:
+            self._device.close()
 
     def _place(self, contact: Contact, free: list[int]) -> None:
         x, y = round(contact.x * HIMETRIC), round(contact.y * HIMETRIC)
@@ -100,14 +105,27 @@ class SystemTouchpad:
         self._first_ns = self._first_ns or time_ns
         self._time_ms = max(self._time_ms + 1, (time_ns - self._first_ns) // 1_000_000)
         self._last_ns = max(self._last_ns, time_ns)
+        if self._device is None and not self._reopen(time_ns):
+            self._fingers.clear()  # they land again once there is a device
+            return
         try:
             self._device.inject(contacts, self._time_ms)
         except OSError as error:
             # It lost track of the fingers. A new device starts with a clean slate.
             log.warning("Windows rejected a touch, restarting the touchpad: %s", error)
             self._device.close()
+            self._device = None
             self._fingers.clear()
+
+    def _reopen(self, time_ns: int) -> bool:
+        if time_ns < self._retry_ns:
+            return False
+        self._retry_ns = time_ns + RETRY_NS
+        try:
             self._device = self._open_device()
+        except NotReady:
+            return False
+        return True
 
     def _set_buttons(self, buttons: int) -> None:
         for bit in (BUTTON_LEFT, BUTTON_RIGHT):

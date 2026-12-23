@@ -36,6 +36,12 @@ OTHER_KEYS = {
 # Every key a phone may press. Power and sleep are left out on purpose.
 KEY_NAMES = frozenset(SCAN_CODES) | OTHER_KEYS
 
+# What a keyboard repeats while it is held. Muting and unmuting in turn helps nobody.
+REPEATING = KEY_NAMES - {
+    "ShiftLeft", "ControlLeft", "AltLeft", "AltRight", "MetaLeft",
+    "AudioVolumeMute", "MediaPlayPause", "MediaTrackNext", "MediaTrackPrevious",
+}  # fmt: skip
+
 KeyChange = tuple[str, bool]  # (key name, is down)
 
 # Programs lose keys if too many arrive at once. A short pause avoids that.

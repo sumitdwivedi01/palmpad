@@ -5,12 +5,16 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 
-from .keys import KEY_NAMES, Step, tap
+from .keys import KEY_NAMES, REPEATING, Step, tap
 from .platforms import KeyboardDevice
 
 # Phone keyboards like to insert typographic characters nobody asked for.
 PLAIN = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"', "–": "-", "—": "-",
                        "…": "...", "\u00a0": " ", "\r": None})  # fmt: skip
+
+# For systems that don't repeat held keys themselves. Common defaults.
+REPEAT_AFTER = 0.5
+REPEAT_EVERY = 0.033
 
 MAX_TEXT = 1000
 MAX_BACKSPACES = 200
@@ -23,6 +27,8 @@ class Keyboard:
         self._held: dict[str, None] = {}  # used as an ordered set
         self._queue: asyncio.Queue[Step] = asyncio.Queue()
         self._worker: asyncio.Task[None] | None = None
+        self._repeating: str | None = None
+        self._repeat_timer: asyncio.TimerHandle | None = None
 
     def open(self) -> None:
         if self._device is None:
@@ -73,5 +79,26 @@ class Keyboard:
                 del self._held[name]
         if changes:
             self._device.press(changes)
+            if not self._device.repeats_itself:
+                self._choose_repeating(*changes[-1])
         if step.text:
             self._device.write(step.text)
+
+    def _choose_repeating(self, name: str, down: bool) -> None:
+        """Like on a real keyboard, the key pressed last repeats, until it is released."""
+        if name not in REPEATING or (not down and name != self._repeating):
+            return
+        if self._repeat_timer:
+            self._repeat_timer.cancel()
+            self._repeat_timer = None
+        self._repeating = name if down else None
+        if down:
+            self._repeat_in(REPEAT_AFTER)
+
+    def _repeat_in(self, seconds: float) -> None:
+        self._repeat_timer = asyncio.get_running_loop().call_later(seconds, self._repeat)
+
+    def _repeat(self) -> None:
+        if self._device and self._repeating:
+            self._device.repeat(self._repeating)
+            self._repeat_in(REPEAT_EVERY)

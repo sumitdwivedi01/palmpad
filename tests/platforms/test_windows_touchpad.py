@@ -2,6 +2,7 @@ import random
 
 import pytest
 
+from palmpad.platforms import NotReady
 from palmpad.platforms.windows.touchpad import LIFTED, ON_PAD, REPEAT_NS, TRUSTED, SystemTouchpad
 from palmpad.protocol import BUTTON_LEFT, Contact, Frame
 
@@ -123,6 +124,25 @@ def test_a_rejected_frame_starts_over(windows):
     assert windows.devices[0].closed and len(windows.devices) == 2
     windows.pad.apply(frame((1, 60, 40)), 17 * MS)
     assert windows.devices[1].down == {0: (150, 100)}
+
+
+def test_a_screen_that_refuses_input(windows):
+    """Such as the lock screen: no flood of attempts, and it recovers by itself."""
+    windows.pad.apply(frame((1, 40, 40)), MS)
+    windows.devices[0].time = 10**9
+    refused = []
+
+    def refuse():
+        refused.append(None)
+        raise NotReady("no")
+
+    windows.pad._open_device = refuse
+    for i in range(125):  # one second
+        windows.pad.apply(frame((1, 40 + i, 40)), (9 + 8 * i) * MS)
+    assert len(refused) == 2
+    windows.pad._open_device = windows.open
+    windows.pad.apply(frame((1, 200, 40)), 2000 * MS)
+    assert windows.devices[1].down == {0: (500, 100)}
 
 
 def test_random_input_never_breaks_the_rules(windows):
