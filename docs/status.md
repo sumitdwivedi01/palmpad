@@ -19,9 +19,10 @@ the laptop program.
 | KDE Plasma, XFCE, Cinnamon | Not yet | No. They use the same libinput as those above |
 | Windows 11 (build 26200, ARM) with its own touchpad gestures | **Not yet** | Yes, including three-finger swipes |
 | Windows with PalmPad's own gestures | Not yet | Yes, on Windows Server 2025; not on Windows 10 itself |
-| macOS 15 and 26 | **Not yet** | Yes |
-| Installers | Not yet | Yes, on all three systems |
-| Four-finger gestures | Not yet | Only their recognition |
+| macOS 15 and 26, Apple chips | **Not yet** | Yes |
+| macOS 15, Intel | Not yet | Yes. Swipes were also seen opening Mission Control and the app's windows, and the volume keys work |
+| Installers | Not yet | Yes, on all three systems, Intel Macs included |
+| Four-finger gestures, brightness and media keys | Not yet | Only their recognition |
 | iPhone | Not yet | No |
 
 ## Try next, with a real phone

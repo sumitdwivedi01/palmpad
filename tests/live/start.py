@@ -54,7 +54,9 @@ def check(path):
     if code == 0 and any(LINK in line for line in shown):
         print("It started, showed its link and stopped with Ctrl+C.")
         return 0
-    print(f"Something went wrong (exit code {code}):", *shown[-25:], sep="\n")
+    # The link and its QR code would let anyone who reads the log control the computer.
+    harmless = [line for line in shown if LINK not in line and not set(line) & set("█▀▄")]
+    print(f"Something went wrong (exit code {code}):", *harmless[-25:], sep="\n")
     return 1
 
 

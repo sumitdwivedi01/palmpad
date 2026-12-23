@@ -78,9 +78,10 @@ async def _run(args: argparse.Namespace, platform: Platform, addresses: list[str
         reason = error.strerror or error
         raise NotReady(f"Could not use port {args.port}: {reason}. Is PalmPad already running?")
 
-    pairing.show(links, [*notes, *([platform.hint] if platform.hint else [])])
     try:
-        await _stop_requested()
+        stop = _stop_requested()
+        pairing.show(links, [*notes, *([platform.hint] if platform.hint else [])])
+        await stop.wait()
     finally:
         await laptop.stop()
         await close()
@@ -116,10 +117,14 @@ async def _serve_page(
     return links, [] if args.http else [note], runner.cleanup
 
 
-async def _stop_requested() -> None:
-    """Returns when the user presses Ctrl+C or the system asks PalmPad to stop."""
+def _stop_requested() -> asyncio.Event:
+    """Set when the user presses Ctrl+C or the system asks PalmPad to stop."""
     loop, stop = asyncio.get_running_loop(), asyncio.Event()
     for name in (signal.SIGINT, signal.SIGTERM):
-        # loop.add_signal_handler() does not exist on Windows.
-        signal.signal(name, lambda *_: loop.call_soon_threadsafe(stop.set))
-    await stop.wait()
+        try:
+            loop.add_signal_handler(name, stop.set)
+        except NotImplementedError:
+            # Only on Windows, whose event loop wakes up for signals by itself. Others
+            # would sometimes sleep through one that comes just before they wait.
+            signal.signal(name, lambda *_: loop.call_soon_threadsafe(stop.set))
+    return stop

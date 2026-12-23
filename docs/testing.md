@@ -32,9 +32,14 @@ in `checks.py`; `window_*.py` are the native windows.
   Python: `python3 -m tests.live`.
 - Windows: `uv run python -m tests.live`.
 - macOS: `uv run --with pyobjc-framework-Cocoa python -m tests.live`. Allow the terminal
-  under Accessibility first.
+  under Accessibility first. For Intel Macs see the longer command in `tests.yml`.
 - `--swipes` adds three-finger swipes, which leave the test window.
 - `--wait-idle 8` (GNOME) waits until nobody has used the laptop for 8 seconds.
+
+GitHub's Macs with Apple chips are sometimes so busy that jobs give up after 15 minutes
+("not acquired by Runner"). That is not a failure of PalmPad; the Intel Mac runs the same
+check and usually starts at once. Every push cancels the runs before it, so push rarely
+while you wait.
 
 `desktops/sway.sh` and `xorg.sh` start a whole desktop first. They take over every input
 device, so they are only for test machines.
