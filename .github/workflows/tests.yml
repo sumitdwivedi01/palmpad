@@ -1,0 +1,60 @@
+name: Tests
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Unit tests, ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - run: uv run pytest -q
+      - run: node --test tests/web/*.test.mjs
+        if: runner.os == 'Linux'
+
+  # Moves the real pointer and types on real machines. Windows 11 takes raw fingers;
+  # Windows Server refuses them, so it checks PalmPad's own gestures.
+  live:
+    name: Live check, ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-11-arm
+          - os: windows-2025
+          - os: macos-26
+            with: --with pyobjc-framework-Cocoa
+          - os: macos-15
+            with: --with pyobjc-framework-Cocoa
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - run: uv run ${{ matrix.with }} python -m tests.live --swipes
+        env:
+          PYTHONUTF8: "1"
+      - name: Picture of the screen
+        if: failure()
+        run: uv run --with pillow python -c "from PIL import ImageGrab; ImageGrab.grab().save('screen.png')"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: screen-${{ matrix.os }}
+          path: screen.png

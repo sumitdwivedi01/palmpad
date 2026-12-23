@@ -6,8 +6,9 @@ from palmpad.gestures import GestureTouchpad
 from palmpad.gestures.motion import pointer_gain
 from palmpad.protocol import BUTTON_LEFT
 
+from tests.hand import Hand
+
 from .fake_pointer import FakePointer
-from .hand import Hand
 
 CLICK = ["press left 1", "release left 1"]
 
