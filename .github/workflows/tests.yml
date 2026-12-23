@@ -33,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-2025, windows-11-arm, macos-latest]
+        os: [ubuntu-latest, windows-2025, windows-11-arm, macos-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -96,6 +96,11 @@ jobs:
             with: --with pyobjc-framework-Cocoa
           - os: macos-15
             with: --with pyobjc-framework-Cocoa
+          # Needs older versions of two packages, like the installer.
+          - os: macos-15-intel
+            with: >-
+              --no-project --no-build-package av --no-build-package cryptography
+              --with-editable . --with pyobjc-framework-Cocoa
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
