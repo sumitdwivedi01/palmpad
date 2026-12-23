@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PalmPad: your phone as a laptop touchpad and keyboard</title>
+    <meta
+      name="description"
+      content="Use your phone as a wireless touchpad and keyboard for your Linux laptop, with a palm rest and your usual gestures. Scan a QR code and start, no app needed."
+    />
+    <meta name="author" content="Sumit Dwivedi" />
+    <link rel="canonical" href="https://palmpad.vercel.app/" />
+    <meta name="theme-color" content="#0b0d10" />
+    <link rel="icon" href="/app/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/app/icon-192.png" sizes="192x192" type="image/png" />
+    <link rel="apple-touch-icon" href="/app/icon-192.png" />
+    <link rel="stylesheet" href="/about.css" />
+
+    <!-- Link previews -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PalmPad" />
+    <meta property="og:url" content="https://palmpad.vercel.app/" />
+    <meta property="og:title" content="PalmPad: your phone is your laptop's touchpad" />
+    <meta
+      property="og:description"
+      content="Rest your palm on your phone and run your laptop from anywhere in the room. Scan a code and start."
+    />
+    <meta property="og:image" content="https://palmpad.vercel.app/share.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A phone with a palm rest, controlling the pointer on a laptop" />
+    <meta property="og:locale" content="en_IN" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "PalmPad",
+        "url": "https://palmpad.vercel.app/",
+        "image": "https://palmpad.vercel.app/share.png",
+        "description": "Turns a phone into a wireless touchpad and keyboard for a Linux laptop, with a palm rest and touchpad gestures.",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Linux",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
+        "author": {
+          "@type": "Person",
+          "name": "Sumit Dwivedi",
+          "url": "https://sumitdwivedi.vercel.app/",
+          "email": "mailto:sumitdwivedi056@gmail.com",
+          "sameAs": ["https://github.com/sumitdwivedi01"]
+        }
+      }
+    </script>
+    <script type="module" src="/about.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <a class="name" href="/">PalmPad</a>
+      <nav aria-label="Page">
+        <a href="#story">Story</a>
+        <a href="#get">Get it</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="pitch">
+          <h1>Your phone is your laptop's touchpad</h1>
+          <p>
+            Rest your palm on the phone and move, scroll, swipe and type on your laptop from anywhere in
+            the room. Nothing to install on the phone.
+          </p>
+          <p class="actions">
+            <a class="button" href="#get">Get PalmPad</a>
+            <a class="button quiet" id="open-app" href="/app/" hidden>Open on this phone</a>
+          </p>
+        </div>
+
+        <div class="demo" id="demo">
+          <div class="laptop" aria-hidden="true">
+            <div class="screen" id="screen">
+              <div class="window">
+                <i></i>
+                <b></b><b></b><b></b><b></b>
+              </div>
+              <svg id="pointer" viewBox="0 0 16 20"><path d="M1.5 1.5v14l3.6-3.3 2.6 6 2.6-1.1-2.6-5.9h5z" /></svg>
+            </div>
+            <div class="base"></div>
+          </div>
+          <div class="handset">
+            <div class="phone" id="phone" aria-hidden="true">
+              <span id="finger"></span>
+              <div class="rest" id="rest"><span id="rest-label">Palm rest</span></div>
+            </div>
+            <label>
+              Palm rest
+              <input id="rest-size" type="range" min="0" max="50" step="5" value="30" />
+            </label>
+          </div>
+          <p class="try">Try it: move on the phone, then change the palm rest.</p>
+        </div>
+      </section>
+
+      <section id="story" class="story">
+        <h2>Why I built it</h2>
+        <div>
+          <p>
+            I kept getting frustrated with my laptop whenever I was away from it. I'd be settled in my
+            peaceful spot, and some small task would need the mouse and keyboard. So I had to get up, go to
+            the laptop, do it, and come back. Every single time.
+          </p>
+          <p>So I thought: what if I could run it from my phone?</p>
+          <p>
+            I tried some apps, and they were good. But I felt I could make this better in my own way. I
+            wanted a simple, fast connection, with no app to download, that I could start from wherever I
+            was sitting.
+          </p>
+          <p>
+            The other problem was my palm. On a laptop your hand rests while your finger moves. On a phone,
+            a resting palm counts as a touch. So I gave PalmPad a palm rest, and you set how much of the
+            screen it takes.
+          </p>
+          <p>Those things made me build my own version. This is it.</p>
+          <p class="signed">Sumit Dwivedi</p>
+        </div>
+      </section>
+
+      <section class="reasons">
+        <h2>What makes it different</h2>
+        <dl>
+          <div>
+            <dt>Your hand can rest</dt>
+            <dd>
+              The bottom of the screen ignores touches, so you can lay your palm on it. Make it bigger,
+              smaller, or turn it off.
+            </dd>
+          </div>
+          <div>
+            <dt>A real touchpad, not a remote mouse</dt>
+            <dd>
+              Your laptop sees PalmPad as a touchpad. Scrolling, pinching and three-finger swipes work the
+              way you've already set them up.
+            </dd>
+          </div>
+          <div>
+            <dt>Nothing to install on the phone</dt>
+            <dd>
+              Scan the QR code on your laptop and it opens in the browser. If you use it often, save it to
+              your home screen and it opens like an app.
+            </dd>
+          </div>
+          <div>
+            <dt>Two ways to type</dt>
+            <dd>
+              Use laptop keys, with Ctrl, Alt and F1 to F12, or your phone's own keyboard with autocorrect,
+              voice and your language.
+            </dd>
+          </div>
+          <div>
+            <dt>Straight to your laptop</dt>
+            <dd>
+              Your touches and typing are encrypted and go directly from phone to laptop over your Wi-Fi or
+              hotspot. They never pass through this website, and there's no account.
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section id="get" class="get">
+        <h2>Get PalmPad</h2>
+        <ol>
+          <li>
+            <h3>Run it on your laptop</h3>
+            <p>
+              PalmPad needs a small program on the laptop. It's in early testing, so
+              <a href="mailto:sumitdwivedi056@gmail.com?subject=I%27d%20like%20to%20try%20PalmPad">email me</a>
+              and I'll send it to you.
+            </p>
+          </li>
+          <li>
+            <h3>Scan the code</h3>
+            <p>It shows a QR code. Scan it with your phone's camera, on the same Wi-Fi or hotspot.</p>
+          </li>
+          <li>
+            <h3>Rest your palm and go</h3>
+            <p>Pick touchpad, keyboard or phone typing. Next time it connects by itself.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="questions">
+        <h2>Good to know</h2>
+        <div>
+          <details>
+            <summary>Which laptops does it work with?</summary>
+            <p>
+              Linux. It's tested on Ubuntu 26.04 with GNOME, and should work on other current Linux
+              desktops. Windows is planned. macOS isn't supported.
+            </p>
+          </details>
+          <details>
+            <summary>Which phones?</summary>
+            <p>
+              It's made for Android phones with Chrome. iPhones may work but aren't tested, and Safari
+              follows only five touches at once, including your palm.
+            </p>
+          </details>
+          <details>
+            <summary>Does it need the internet or Bluetooth?</summary>
+            <p>
+              No Bluetooth. The phone needs the internet once, to open the page. After you save it to your
+              home screen, a hotspot with no data is enough.
+            </p>
+          </details>
+          <details>
+            <summary>Can someone else control my laptop?</summary>
+            <p>
+              Only a phone that scanned your code. The code holds a secret key and your laptop's
+              fingerprint, so keep it to yourself. You can make a new one at any time.
+            </p>
+          </details>
+          <details>
+            <summary>When is it not the right choice?</summary>
+            <p>
+              For games or precise drawing, use a mouse. The keyboard also expects your laptop to use a US
+              layout for now.
+            </p>
+          </details>
+          <details>
+            <summary>Is it free?</summary>
+            <p>Yes.</p>
+          </details>
+        </div>
+      </section>
+
+      <section id="contact" class="contact">
+        <h2>Talk to me</h2>
+        <div>
+          <p>Found a problem, want a feature, or just want to say hello? I'd like to hear from you.</p>
+          <address>
+            <a href="mailto:sumitdwivedi056@gmail.com?subject=PalmPad"><span>Email</span>sumitdwivedi056@gmail.com</a>
+            <a href="https://sumitdwivedi.vercel.app/" rel="me"><span>Portfolio</span>sumitdwivedi.vercel.app</a>
+            <a href="https://github.com/sumitdwivedi01" rel="me"><span>GitHub</span>sumitdwivedi01</a>
+          </address>
+        </div>
+      </section>
+    </main>
+
+    <footer>PalmPad is made by Sumit Dwivedi. This site has no ads, cookies or tracking.</footer>
+  </body>
+</html>

@@ -1,0 +1,496 @@
+/* Same colours as the app (palmpad/web/style.css) */
+:root {
+  --ground: #0b0d10;
+  --pad: #14181d;
+  --line: #2a313a;
+  --text: #e8ecf0;
+  --muted: #9aa5b1;
+  --accent: #f2a65a;
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.6;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+}
+
+.top,
+main,
+footer {
+  width: min(1080px, 100% - 40px);
+  margin-inline: auto;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ol {
+  margin: 0;
+}
+
+h1,
+h2 {
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(38px, 6vw, 62px);
+  font-weight: 680;
+}
+
+h2 {
+  font-size: clamp(27px, 3.4vw, 36px);
+  font-weight: 650;
+}
+
+p,
+dd {
+  text-wrap: pretty;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 0;
+}
+
+.top a {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 15px;
+}
+
+.top nav {
+  display: flex;
+  gap: clamp(16px, 4vw, 30px);
+}
+
+.top a:hover {
+  color: var(--text);
+}
+
+.top .name {
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+section {
+  padding: clamp(52px, 8vw, 92px) 0;
+}
+
+section + section {
+  border-top: 1px solid var(--line);
+}
+
+.story,
+.reasons,
+.get,
+.questions,
+.contact {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: 28px clamp(28px, 6vw, 72px);
+  align-items: start;
+}
+
+/* Hero */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: center;
+  gap: clamp(36px, 6vw, 72px);
+  padding-top: clamp(28px, 5vw, 64px);
+}
+
+.pitch {
+  display: grid;
+  gap: 22px;
+}
+
+.pitch p {
+  color: var(--muted);
+  font-size: 19px;
+  max-width: 34em;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.button {
+  display: inline-block;
+  padding: 12px 22px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--accent);
+  color: #201305;
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button.quiet {
+  background: none;
+  color: var(--accent);
+}
+
+/* Demo: a phone that moves the pointer on a laptop */
+.demo {
+  position: relative;
+  padding-bottom: 34px;
+}
+
+.laptop {
+  width: 86%;
+}
+
+.screen {
+  position: relative;
+  aspect-ratio: 16 / 10.4;
+  overflow: hidden;
+  border: 6px solid #1d232a;
+  border-radius: 14px 14px 0 0;
+  background: linear-gradient(160deg, #26313d, #161c23);
+}
+
+.window {
+  position: absolute;
+  inset: 13% 24% 22% 10%;
+  padding: 7% 6%;
+  border-radius: 8px;
+  background: #e8ecf0;
+  overflow: hidden;
+}
+
+.window i,
+.window b {
+  display: block;
+  height: 7px;
+  margin-bottom: 11px;
+  border-radius: 4px;
+  background: #c3cbd4;
+}
+
+.window i {
+  width: 42%;
+  height: 12px;
+  background: #5b6875;
+}
+
+.window b:nth-of-type(2n) {
+  width: 82%;
+}
+
+.window b:last-child {
+  width: 54%;
+}
+
+.base {
+  height: 12px;
+  margin: 0 -4%;
+  border-radius: 2px 2px 12px 12px;
+  background: #2a313a;
+}
+
+#pointer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 18px;
+  fill: #0b0d10;
+  stroke: #fff;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+  will-change: transform;
+}
+
+.click {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  margin: -17px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  animation: click 380ms ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes click {
+  from {
+    transform: scale(0.2);
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+.handset {
+  position: absolute;
+  right: 0;
+  bottom: 34px;
+  width: 31%;
+}
+
+.phone {
+  position: relative;
+  aspect-ratio: 9 / 18;
+  overflow: hidden;
+  border: 4px solid #39424d;
+  border-radius: 20px;
+  background: var(--pad);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 55%);
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.rest {
+  position: absolute;
+  inset: auto 0 0;
+  height: 30%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-top: 1px dashed var(--line);
+  background: repeating-linear-gradient(135deg, transparent 0 7px, rgb(255 255 255 / 2.5%) 7px 14px);
+  color: var(--muted);
+  font-size: 12px;
+  cursor: default;
+}
+
+#finger {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 34px;
+  height: 34px;
+  margin: -17px;
+  border: 2.5px solid var(--accent);
+  border-radius: 50%;
+  background: rgb(242 166 90 / 16%);
+  will-change: transform;
+}
+
+.handset label {
+  display: grid;
+  gap: 2px;
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+input[type="range"] {
+  width: 100%;
+  margin: 0;
+  height: 28px;
+  accent-color: var(--accent);
+}
+
+.try {
+  position: absolute;
+  left: 0;
+  bottom: 44px;
+  max-width: 62%;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.laptop {
+  margin-bottom: 86px;
+}
+
+/* Story */
+.story > div {
+  display: grid;
+  gap: 1.1em;
+  max-width: 36em;
+  font-size: 19px;
+}
+
+.signed {
+  color: var(--muted);
+}
+
+/* Differences */
+.reasons dl {
+  display: grid;
+}
+
+.reasons dl div {
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+
+.reasons dl div:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.reasons dt,
+.get h3 {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.reasons dd,
+.get p,
+.questions p,
+.contact p {
+  margin-top: 4px;
+  color: var(--muted);
+  max-width: 38em;
+}
+
+/* Steps */
+.get ol {
+  display: grid;
+  gap: 26px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.get li {
+  position: relative;
+  padding-left: 52px;
+  counter-increment: step;
+}
+
+.get li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+/* Questions */
+details {
+  border-top: 1px solid var(--line);
+}
+
+details:first-child {
+  border-top: 0;
+}
+
+summary {
+  padding: 15px 0;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+details:first-child summary {
+  padding-top: 0;
+}
+
+details p {
+  padding-bottom: 18px;
+}
+
+/* Contact */
+.contact p {
+  margin: 0 0 20px;
+}
+
+address {
+  display: grid;
+  font-style: normal;
+}
+
+address a {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+address a:hover {
+  color: var(--accent);
+}
+
+address span {
+  width: 86px;
+  color: var(--muted);
+}
+
+footer {
+  padding: 26px 0 40px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+@media (max-width: 820px) {
+  .hero,
+  .story,
+  .reasons,
+  .get,
+  .questions,
+  .contact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .story > div {
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+
+  .click {
+    animation-duration: 1ms;
+  }
+}

@@ -1,7 +1,8 @@
 # PalmPad
 
 Use your phone as your laptop's touchpad and keyboard, over Wi-Fi or a hotspot,
-with a palm rest so your hand can lie on the phone.
+with a palm rest so your hand can lie on the phone. The story behind it is on
+[palmpad.vercel.app](https://palmpad.vercel.app/).
 
 - **Touchpad.** The laptop sees a real multitouch touchpad, not a remote-controlled
   mouse. Tap, scroll, pinch and three- or four-finger swipes do whatever your
@@ -13,7 +14,7 @@ with a palm rest so your hand can lie on the phone.
   and other languages.
 
 **Status:** works on Ubuntu 26.04 (GNOME 50, Wayland). The touchpad with palm rest
-has been used on a real phone. The keyboard, phone typing and `--website` have been
+has been used on a real phone. The keyboard, phone typing and the website connection have been
 tested on that desktop, but not from a phone yet. Other desktops and four-finger
 gestures are untested.
 
@@ -26,24 +27,23 @@ gestures are untested.
 Scan the QR code with the phone's camera. Both devices must be on the same
 network; the phone's own hotspot works.
 
-There are two ways to open the page:
+The page opens from [palmpad.vercel.app](https://palmpad.vercel.app/) and connects
+straight to the laptop. What you type and touch never goes through the website. Use
+**Install app** in its menu to keep it on the phone: it then opens without internet
+and reconnects by itself.
 
-| | `./start.sh` | `./start.sh --website` |
-|---|---|---|
-| The page comes from | this laptop | the PalmPad website |
-| Browser warning | the first time: choose **Advanced**, then **Proceed** | none |
-| Install as an app | no | yes, and it opens without internet |
-| Connection | encrypted WebSocket | encrypted WebRTC, straight to the laptop |
-
-The website only delivers the page. What you type and touch goes directly from the
-phone to the laptop in both cases.
+If that doesn't connect, or the phone has no internet the first time, run
+`./start.sh --local`. The page then comes from the laptop itself, and the browser
+warns the first time because the laptop made its own certificate: choose
+**Advanced**, then **Proceed**.
 
 | Option | What it does |
 |---|---|
 | `--ip ADDRESS` | Use a different address in the QR code |
 | `--port NUMBER` | Default is 47800 |
 | `--new-key` | Forget every phone paired so far |
-| `--http` | No encryption and no browser warning. Only for your own hotspot, because others on the network could read the pairing key |
+| `--local` | Open the page from this laptop instead of the website |
+| `--http` | Like `--local` without encryption or browser warning. Only for your own hotspot, because others on the network could read the pairing key |
 
 ### Needs
 
@@ -59,7 +59,7 @@ once and then log out and in:
 echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' | sudo tee /etc/udev/rules.d/70-palmpad.rules
 ```
 
-If a firewall is on, allow port 47800: TCP, or UDP with `--website`.
+If a firewall is on, allow UDP port 47800, or TCP with `--local`.
 
 ## Phone settings worth changing
 
@@ -95,7 +95,7 @@ keys.js, typing.js                     keyboard.py                  uinput.py
 - **No stray clicks.** If the phone's system interrupts a touch, or the connection
   drops, fingers are released slowly enough that they never count as a tap.
 
-- **No certificate warning.** With `--website`, the QR code carries the fingerprint of
+- **No certificate warning.** The QR code carries the fingerprint of
   the laptop's certificate. The browser checks that instead of asking a certificate
   authority, so no server is needed to set up the connection. See `direct.py`.
 - **Late packets don't hold up new ones.** Direct connections send touches without
@@ -124,6 +124,17 @@ node --test tests/*.test.mjs
   the laptop moves.
 - `python3 -m tests.live_check` performs gestures and typing on the real desktop and
   reports what happened. Leave the laptop alone while it runs.
+
+## Website
+
+`website/` is the about page. `website/build.sh` puts it together with the phone page
+(`palmpad/web`, served at `/app/`), and Vercel publishes the result on every push to
+`main`.
+
+## Contact
+
+Sumit Dwivedi: [email](mailto:sumitdwivedi056@gmail.com),
+[portfolio](https://sumitdwivedi.vercel.app/), [GitHub](https://github.com/sumitdwivedi01)
 
 ## Next
 

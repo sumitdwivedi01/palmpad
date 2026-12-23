@@ -102,7 +102,10 @@ function connect() {
   clearTimeout(retryTimer);
   if (!pairing) {
     setStatus("offline", "Not paired");
-    showCover("Scan the code on your laptop", "Start PalmPad on the laptop, then scan its QR code with this phone's camera.");
+    showCover("Scan the code on your laptop", "Start PalmPad on the laptop, then scan its QR code with this phone's camera.", [
+      "What is PalmPad?",
+      () => (location.href = "https://palmpad.vercel.app/"),
+    ]);
     return;
   }
   let farewell = null;

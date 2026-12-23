@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" font-family="system-ui, Adwaita Sans, Ubuntu Sans, Ubuntu, sans-serif">
+  <defs>
+    <linearGradient id="s" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="#26313d" /><stop offset="1" stop-color="#161c23" /></linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="#0b0d10" />
+  <text x="72" y="118" fill="#e8ecf0" font-size="34" font-weight="700" letter-spacing="-1">PalmPad</text>
+  <g fill="#e8ecf0" font-size="68" font-weight="700" letter-spacing="-2.4">
+    <text x="70" y="262">Your phone is</text>
+    <text x="70" y="338">your laptop's</text>
+    <text x="70" y="414">touchpad</text>
+  </g>
+  <g fill="#9aa5b1" font-size="28">
+    <text x="72" y="484">Rest your palm. Scan a code.</text>
+    <text x="72" y="522">Nothing to install on the phone.</text>
+  </g>
+  <rect x="604" y="140" width="478" height="306" rx="16" fill="url(#s)" stroke="#1d232a" stroke-width="10" />
+  <path d="M576 446h534v6a16 16 0 0 1-16 16H592a16 16 0 0 1-16-16z" fill="#2a313a" />
+  <rect x="650" y="180" width="280" height="196" rx="10" fill="#e8ecf0" />
+  <rect x="672" y="204" width="106" height="16" rx="6" fill="#5b6875" />
+  <g fill="#c3cbd4"><rect x="672" y="238" width="236" height="10" rx="5" /><rect x="672" y="264" width="196" height="10" rx="5" /><rect x="672" y="290" width="236" height="10" rx="5" /><rect x="672" y="316" width="128" height="10" rx="5" /></g>
+  <path transform="translate(806 262) scale(2.3)" d="M1.5 1.5v14l3.6-3.3 2.6 6 2.6-1.1-2.6-5.9h5z" fill="#0b0d10" stroke="#fff" stroke-width="1.3" stroke-linejoin="round" />
+  <rect x="950" y="222" width="176" height="352" rx="28" fill="#14181d" stroke="#39424d" stroke-width="7" />
+  <path d="M954 462h168" stroke="#39424d" stroke-width="2.5" stroke-dasharray="8 7" />
+  <text x="1038" y="524" text-anchor="middle" fill="#9aa5b1" font-size="20">Palm rest</text>
+  <circle cx="1044" cy="340" r="27" fill="#f2a65a" fill-opacity=".16" stroke="#f2a65a" stroke-width="4.5" />
+</svg>

@@ -16,7 +16,7 @@ from .direct import DirectEndpoint, fingerprint, load_certificate
 from .server import Laptop, page_app
 from .uinput import KeyboardDevice, TouchpadDevice, UinputUnavailable, check_access
 
-WEBSITE = "https://sumitdwivedi01.github.io/palmpad/"
+WEBSITE = "https://palmpad.vercel.app/app/"
 
 
 def main() -> int:
@@ -27,20 +27,19 @@ def main() -> int:
     parser.add_argument("--ip", help="address to put in the QR code (default: detected)")
     parser.add_argument("--new-key", action="store_true", help="forget every phone paired so far")
     parser.add_argument(
-        "--website",
-        nargs="?",
-        const=WEBSITE,
-        metavar="URL",
-        help="open the page from the PalmPad website instead of from this laptop: "
-        "no browser warning, and it can be installed as an app",
+        "--local",
+        action="store_true",
+        help="open the page from this laptop instead of from the PalmPad website: "
+        "works without internet, but the browser shows a warning the first time",
     )
     parser.add_argument(
         "--http",
         action="store_true",
-        help="no encryption: skips the browser warning, but anyone on the same Wi-Fi "
-        "could read the pairing key. Only for your own hotspot.",
+        help="like --local without encryption: no browser warning, but anyone on the same "
+        "Wi-Fi could read the pairing key. Only for your own hotspot.",
     )
     args = parser.parse_args()
+    args.local |= args.http
     logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(message)s", datefmt="%H:%M:%S")
     for noisy in ("aiohttp.access", "aiortc", "aioice"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
@@ -75,7 +74,7 @@ async def _run(args: argparse.Namespace, addresses: list[str], key: str) -> None
     for name in (signal.SIGINT, signal.SIGTERM):
         loop.add_signal_handler(name, stop.set)
 
-    if args.website:
+    if not args.local:
         pem = config.identity()
         _, endpoint = await loop.create_datagram_endpoint(
             lambda: DirectEndpoint(key, load_certificate(pem), laptop.serve),
@@ -89,7 +88,7 @@ async def _run(args: argparse.Namespace, addresses: list[str], key: str) -> None
             "p": args.port,
             "n": socket.gethostname(),
         }
-        urls = [f"{args.website}#{urlencode(pairing, safe=',')}"]
+        urls = [f"{WEBSITE}#{urlencode(pairing, safe=',')}"]
     else:
         runner = web.AppRunner(page_app(laptop))
         await runner.setup()
@@ -99,7 +98,7 @@ async def _run(args: argparse.Namespace, addresses: list[str], key: str) -> None
         scheme = "http" if args.http else "https"
         urls = [f"{scheme}://{address}:{args.port}/#{key}" for address in addresses]
 
-    _show(urls, warning=not args.website and not args.http)
+    _show(urls, args.local, args.http)
     try:
         await stop.wait()
     finally:
@@ -107,14 +106,16 @@ async def _run(args: argparse.Namespace, addresses: list[str], key: str) -> None
         await close()
 
 
-def _show(urls: list[str], warning: bool) -> None:
+def _show(urls: list[str], local: bool, http: bool) -> None:
     # The part after # stays in the phone's browser and is never sent in a request.
     print("\nScan this with your phone's camera (same Wi-Fi or hotspot):\n")
     segno.make(urls[0], error="l").terminal(compact=True, border=2)
     print(f"\n  {urls[0]}")
     for url in urls[1:]:
         print(f"  or {url}")
-    if warning:
+    if not local:
+        print("\nDoes it not connect? Stop PalmPad and start it with --local.")
+    elif not http:
         print("\nThe first time, the browser warns that the connection is not private, because")
         print("this laptop made its own certificate. Choose Advanced, then Proceed.")
     print("\nKeep the link to yourself: it gives control of this laptop. Ctrl+C stops PalmPad.\n")

@@ -1,0 +1,23 @@
+import re
+import subprocess
+from pathlib import Path
+
+from palmpad.__main__ import WEBSITE
+
+ROOT = Path(__file__).parent.parent
+
+
+def test_build_is_complete():
+    subprocess.run(["sh", ROOT / "website/build.sh"], check=True)
+    dist = ROOT / "dist"
+    page = (dist / "index.html").read_text()
+    site = re.search(r'rel="canonical" href="([^"]+)"', page)[1]
+    assert WEBSITE == f"{site}app/"
+
+    for link in re.findall(r'(?:href|src|content)="(/[^"#]*|' + re.escape(site) + r'[^"#]*)"', page):
+        path = dist / link.removeprefix(site).lstrip("/")
+        assert (path / "index.html" if path.is_dir() else path).is_file(), link
+    for anchor in re.findall(r'href="#([^"]+)"', page):
+        assert f'id="{anchor}"' in page
+    assert site in (dist / "sitemap.xml").read_text()
+    assert 'VERSION = "development"' not in (dist / "app/sw.js").read_text()

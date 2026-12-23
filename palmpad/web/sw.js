@@ -1,7 +1,7 @@
 // Keeps the app on the phone, so it opens without internet, for example on a
 // hotspot with no data. The laptop connection does not pass through here.
 
-const VERSION = "development"; // replaced with the commit when published
+const VERSION = "development"; // replaced when published, see website/build.sh
 const CACHE = `palmpad-${VERSION}`;
 const FILES = [
   "./",
