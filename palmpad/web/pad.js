@@ -12,7 +12,7 @@ const BACKLOG_BYTES = 1024;
 // `link()` returns the current connection or null, `palm()` the share of the
 // surface that is palm rest. While `three` (a Sticky) is on, one finger counts as three,
 // starting at `middle()`. `onTap()` runs when the laptop gets a click, and `onTaken()`
-// when the phone keeps a gesture with several fingers for itself.
+// when the phone keeps a gesture with several fingers for itself, with their number.
 export function createPad(
   stage,
   dots,
@@ -70,7 +70,8 @@ export function createPad(
     flushMoves();
     const touch = toTouch(event);
     const first = contacts.fingers.size === 0;
-    if (!contacts.down(touch, restTop(), first && three.on ? middle() : null)) return;
+    const trioAt = first && three.on ? middle() : null;
+    if (!contacts.down(touch, restTop(), { trioAt, atMostThree: settings.fourAsThree })) return;
     if (first) trio = three.on;
     if (trio) three.use();
     mostFingers = Math.max(mostFingers, contacts.fingers.size);
@@ -111,7 +112,7 @@ export function createPad(
     if (!contacts.cancel(event.pointerId)) return;
     clearHold();
     if (contacts.fingers.size === 0) {
-      if (mostFingers > 1) onTaken();
+      if (mostFingers > 1) onTaken(mostFingers);
       allLifted();
     }
     send(event.timeStamp, true);

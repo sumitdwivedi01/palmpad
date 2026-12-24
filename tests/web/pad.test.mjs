@@ -35,7 +35,7 @@ function setup(settings = {}) {
     three,
     middle: () => 450,
     onTap: () => {},
-    onTaken: () => log.push("taken"),
+    onTaken: (fingers) => log.push(`taken ${fingers}`),
     vibrate: () => {},
   });
   const touch = (type, pointerId, y = 300, size = 40) =>
@@ -82,7 +82,7 @@ test("the hint appears once when the phone takes several fingers away", () => {
   const { touch, log } = setup();
   for (const id of [1, 2, 3]) touch("pointerdown", id);
   for (const id of [1, 2, 3]) touch("pointercancel", id);
-  assert.deepEqual(log, ["taken"]);
+  assert.deepEqual(log, ["taken 3"]);
 });
 
 test("no hint if the phone only takes away a palm, or a single finger", () => {
@@ -93,4 +93,11 @@ test("no hint if the phone only takes away a palm, or a single finger", () => {
   touch("pointerup", 1), touch("pointerup", 2);
   touch("pointerdown", 1), touch("pointercancel", 1);
   assert.deepEqual(log, []);
+});
+
+test("a swipe with four fingers reaches the laptop as three, down to the last lift", () => {
+  const { touch, frames } = setup({ fourAsThree: true });
+  for (const id of [1, 2, 3, 4]) touch("pointerdown", id);
+  for (const id of [1, 2, 3, 4]) touch("pointerup", id);
+  assert.deepEqual(frames, [1, 2, 3, 3, 2, 1, 0, 0]);
 });

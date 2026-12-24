@@ -29,20 +29,21 @@ doing small tasks. Not for games or precise drawing.
 
 | Area | What it does |
 |---|---|
-| Touchpad | Move, tap, double tap, two-finger tap for right click, tap-and-slide or hold-and-slide to drag, scroll with glide, pinch to zoom, three- and four-finger swipes, or one finger after tapping "3 fingers" |
+| Touchpad | Move, tap, double tap, two-finger tap for right click, tap-and-slide or hold-and-slide to drag, scroll with glide, pinch to zoom, three-finger swipes, also with four fingers, or with one after tapping "3 fingers" |
 | Keyboard | Laptop keys with a touchpad above them. Ctrl, Alt, Shift (and Cmd on a Mac) stay down after a tap until the next key. Symbols, F keys, volume, brightness and media keys |
 | Phone typing | The phone's own keyboard with autocorrect, voice and any language, including emoji |
-| Settings | Palm rest size, pointer speed, vibration, hold to drag |
+| Settings | Palm rest size, pointer speed, vibration, hold to drag, whether four fingers count as three |
 | Connecting | QR code once, then it reconnects by itself. Works on the phone's hotspot, with no internet once the page is saved |
 | Systems | Windows 10 and 11, macOS, Linux with any desktop. Detected automatically, nothing to choose |
 
-What three- and four-finger gestures do:
+What three-finger gestures do. Four fingers do the same, unless that is turned off in the
+phone's settings:
 
 | System | Gestures |
 |---|---|
 | Linux, Windows 11 | Whatever the laptop's own touchpad is set to do |
 | macOS | Up: Mission Control. Down: the app's windows. Sideways: the next space |
-| Windows 10 and early Windows 11 | Up: Task View. Down: desktop. Sideways: next window with three fingers, next desktop with four |
+| Windows 10 and early Windows 11 | Up: Task View. Down: desktop. Sideways: next window, or next desktop with four fingers if they don't count as three |
 
 ## Known limits
 
@@ -62,8 +63,9 @@ What three- and four-finger gestures do:
   PalmPad assumes the first. X11, Windows and macOS are not affected.
 - **iPhone:** untested. Safari follows five touches at most, including the palm.
 - **Phones with their own three-finger gestures** (Xiaomi, OnePlus, Oppo, Realme, Vivo
-  and others) take a screenshot or split the screen. No web page can turn that off, so the
-  "3 fingers" button lets one finger count as three.
+  and others) take a screenshot or split the screen. No web page can turn that off or
+  pretend that there is another finger. So four fingers count as three, and with the
+  "3 fingers" button one does.
 
 ## Decided against
 

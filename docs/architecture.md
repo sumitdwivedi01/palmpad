@@ -14,7 +14,7 @@ text ──── typing.js ────────────┘    (--local)
 ```
 
 1. `contacts.js` decides which touches are fingers. The rest are palms and stay on the
-   phone.
+   phone, and so does a fourth finger while four count as three.
 2. Every frame lists all fingers with their positions in 1/40 mm and the phone's time. A
    lost frame does no harm, because the next one is complete.
 3. `connections/` hands messages to `laptop.py`, which checks the key and lets one phone

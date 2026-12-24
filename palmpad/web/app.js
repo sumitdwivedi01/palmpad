@@ -40,6 +40,7 @@ const settings = {
   speed: 1,
   haptics: true,
   holdDrag: false,
+  fourAsThree: true,
   ...store.get("palmpad-settings"),
 };
 
@@ -52,6 +53,7 @@ function applySettings() {
   $("speed-value").textContent = `${Number(settings.speed).toFixed(1)}×`;
   $("haptics").checked = settings.haptics;
   $("hold-drag").checked = settings.holdDrag;
+  $("four-as-three").checked = settings.fourAsThree;
 }
 
 function changeSetting(name, value) {
@@ -65,6 +67,7 @@ $("speed").addEventListener("input", (e) => changeSetting("speed", Number(e.targ
 $("speed").addEventListener("change", () => ready && link.send(JSON.stringify({ t: "size", ...size() })));
 $("haptics").addEventListener("change", (e) => changeSetting("haptics", e.target.checked));
 $("hold-drag").addEventListener("change", (e) => changeSetting("holdDrag", e.target.checked));
+$("four-as-three").addEventListener("change", (e) => changeSetting("fourAsThree", e.target.checked));
 $("open-settings").addEventListener("click", () => $("settings").showModal());
 
 const vibrate = (ms) => settings.haptics && navigator.vibrate?.(ms);
@@ -296,7 +299,8 @@ const sendText = (text, backspaces) =>
   liveLink()?.send(JSON.stringify({ t: "text", s: text, b: backspaces }));
 
 // Many phones take a screenshot or split the screen when three fingers move together,
-// and no web page can stop that. With this button one finger is enough.
+// and no web page can stop that. They leave four fingers alone, which `fourAsThree` is
+// for. With this button one finger is enough.
 const three = new Sticky((on) => {
   $("three").classList.toggle("on", on);
   $("three").setAttribute("aria-pressed", on);
@@ -320,7 +324,13 @@ const pad = createPad($("stage"), $("dots"), {
   palm: () => (screenName === "touchpad" ? settings.palm / 100 : 0),
   three,
   middle: () => longestSide() / 2,
-  onTaken: () => showHint("Your phone took that gesture. Tap “3 fingers”, then swipe with one.", TAKEN_MS),
+  onTaken: (fingers) =>
+    showHint(
+      fingers < 4
+        ? "Your phone took that gesture. Swipe with four fingers instead."
+        : "Your phone took that gesture. Tap “3 fingers”, then swipe with one.",
+      TAKEN_MS,
+    ),
   // A click can move the laptop's cursor, so older text can't be corrected now.
   onTap: typing.reset,
   vibrate,
