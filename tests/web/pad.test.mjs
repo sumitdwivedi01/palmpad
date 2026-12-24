@@ -32,6 +32,7 @@ function setup(settings = {}) {
     link: () => ({ backlog: () => 0, sendTouch: (frame) => frames.push(new Uint8Array(frame)[1]) }),
     settings: { speed: 1, ...settings },
     palm: () => 0.3,
+    origin: () => 0,
     three,
     middle: () => 450,
     onTap: () => {},

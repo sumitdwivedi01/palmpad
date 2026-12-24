@@ -10,13 +10,14 @@ const BUTTON_LEFT = 1;
 const BACKLOG_BYTES = 1024;
 
 // `link()` returns the current connection or null, `palm()` the share of the
-// surface that is palm rest. While `three` (a Sticky) is on, one finger counts as three,
+// surface that is palm rest, `origin()` the place of its corner on the virtual touchpad in
+// millimetres. While `three` (a Sticky) is on, one finger counts as three,
 // starting at `middle()`. `onTap()` runs when the laptop gets a click, and `onTaken()`
 // when the phone keeps a gesture with several fingers for itself.
 export function createPad(
   stage,
   dots,
-  { link, settings, palm, three, middle, onTap, onTaken, vibrate },
+  { link, settings, palm, origin, three, middle, onTap, onTaken, vibrate },
 ) {
   const contacts = new Contacts();
   let held = false;
@@ -43,7 +44,8 @@ export function createPad(
     const current = link();
     if (!current) return;
     if (!important && current.backlog() > BACKLOG_BYTES) return;
-    current.sendTouch(contacts.encode(time, held ? BUTTON_LEFT : 0, settings.speed), important);
+    const frame = contacts.encode(time, held ? BUTTON_LEFT : 0, settings.speed, origin());
+    current.sendTouch(frame, important);
   }
 
   // Each finger's movement arrives as its own event. Waiting for the current
@@ -81,7 +83,7 @@ export function createPad(
 
   function onMove(event) {
     const touch = toTouch(event);
-    if (!contacts.move(touch, restTop())) return;
+    if (!contacts.move(touch, restTop(), settings.speed)) return;
     if (holdTimer && [...contacts.fingers.values()].some((f) => f.travel > HOLD_MOVE_MM)) {
       clearHold();
     }

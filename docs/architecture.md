@@ -16,7 +16,9 @@ text ──── typing.js ────────────┘    (--local)
 1. `contacts.js` decides which touches are fingers. The rest are palms and stay on the
    phone.
 2. Every frame lists all fingers with their positions in 1/40 mm and the phone's time. A
-   lost frame does no harm, because the next one is complete.
+   lost frame does no harm, because the next one is complete. With three or more fingers
+   the positions run ahead of the fingers, so swipes can be shorter. The phone's screen
+   lies in the middle of a larger virtual touchpad, which leaves room for that.
 3. `connections/` hands messages to `laptop.py`, which checks the key and lets one phone
    at a time through.
 4. `pad.py` drops frames that arrive out of order, and uses `clock.py` to work out when

@@ -12,7 +12,7 @@ from palmpad.keys import tap
 from palmpad.protocol import BUTTON_LEFT, UNITS_PER_MM
 from tests.hand import MS, STEP_MS, RealHand
 
-WIDTH_MM, HEIGHT_MM = 130, 130
+WIDTH_MM, HEIGHT_MM = 300, 300  # about what the phone page asks for
 
 CLICK = [("press", "left"), ("release", "left")]
 RIGHT_CLICK = [("press", "right"), ("release", "right")]

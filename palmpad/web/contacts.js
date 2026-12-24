@@ -24,6 +24,15 @@ const TRIO_MM = 12;
 export const TAP_MS = 180;
 export const TAP_MOVE_MM = 1.3;
 
+// Three fingers side by side leave little room for a swipe on a phone. So with three or
+// more, moving 3 cm counts as 5 cm.
+export const SWIPE_GAIN = 5 / 3;
+// Linux ignores a finger that gets faster by 7 mm per 12 ms at once, or moves 20 mm in that
+// time, and only looks at movements less than 30 ms apart. The extra distance stays below.
+const SPEED_UP = 0.5; // mm per ms
+const TOP_SPEED = 1.5;
+const PAUSE_MS = 30;
+
 export class Contacts {
   constructor() {
     this.fingers = new Map(); // pointerId -> finger
@@ -50,16 +59,28 @@ export class Contacts {
       startY: touch.y,
       startTime: touch.time,
       travel: 0,
+      // How far swiping has carried it beyond where it is. Kept until it lifts, because
+      // jumping back would look like a movement.
+      aheadX: 0,
+      aheadY: 0,
+      speed: 0, // while swiping, for the laptop, in mm per ms
+      time: touch.time,
       trioAt,
     });
     return true;
   }
 
-  move(touch, restTop) {
+  // `scale` is the one that `encode` will get.
+  move(touch, restTop, scale = 1) {
     const finger = this.fingers.get(touch.pointerId);
     if (!finger) return false;
+    // Not before it is clearly more than a tap, which has to stay in place.
+    if ((this.fingers.size >= 3 || finger.trioAt !== null) && finger.travel > TAP_MOVE_MM) {
+      this.#stretch(finger, touch, scale);
+    }
     finger.x = touch.x;
     finger.y = touch.y;
+    finger.time = touch.time;
     const distance = Math.hypot(touch.x - finger.startX, touch.y - finger.startY) * MM_PER_PX;
     finger.travel = Math.max(finger.travel, distance);
     // A palm often lands small and then spreads out.
@@ -91,7 +112,9 @@ export class Contacts {
     this.palms.clear();
   }
 
-  encode(timeMs, buttons, scale = 1) {
+  // `originMm` is where the pad's top left corner lies on the virtual touchpad, which is
+  // larger so that swipes have room on every side.
+  encode(timeMs, buttons, scale = 1, originMm = 0) {
     const down = [...this.fingers.values()].flatMap(asContacts);
     const all = [...down, ...this.cancelled.flatMap(asContacts)].slice(0, MAX_CONTACTS);
     const view = new DataView(new ArrayBuffer(HEADER_BYTES + all.length * 6));
@@ -101,16 +124,27 @@ export class Contacts {
     view.setUint16(2, this.sequence, true);
     view.setUint32(4, Math.round(timeMs * 10) >>> 0, true);
     view.setUint8(8, buttons);
-    const toUnits = MM_PER_PX * UNITS_PER_MM * scale;
+    const toUnits = (px) => clampU16((px * MM_PER_PX * scale + originMm) * UNITS_PER_MM);
     all.forEach((finger, index) => {
       const at = HEADER_BYTES + index * 6;
       view.setUint8(at, finger.id);
       view.setUint8(at + 1, index >= down.length ? 1 : 0);
-      view.setUint16(at + 2, clampU16(finger.x * toUnits), true);
-      view.setUint16(at + 4, clampU16(finger.y * toUnits), true);
+      view.setUint16(at + 2, toUnits(finger.x), true);
+      view.setUint16(at + 4, toUnits(finger.y), true);
     });
     this.cancelled = [];
     return view.buffer;
+  }
+
+  #stretch(finger, touch, scale) {
+    const [dx, dy, ms] = [touch.x - finger.x, touch.y - finger.y, touch.time - finger.time];
+    const went = Math.hypot(dx, dy) * MM_PER_PX * scale;
+    if (!went || ms <= 0) return;
+    const most = Math.min(finger.speed + SPEED_UP, TOP_SPEED) * ms;
+    const gain = Math.min(SWIPE_GAIN, Math.max(1, most / went));
+    finger.aheadX += dx * (gain - 1);
+    finger.aheadY += dy * (gain - 1);
+    if (ms < PAUSE_MS) finger.speed = (went * gain) / ms;
   }
 
   #cancel(pointerId, finger) {
@@ -132,12 +166,12 @@ export class Contacts {
   }
 }
 
-function asContacts({ id, x, y, startX, startY, trioAt }) {
-  if (trioAt === null) return [{ id, x, y }];
+function asContacts({ id, x, y, startX, startY, aheadX, aheadY, trioAt }) {
+  if (trioAt === null) return [{ id, x: x + aheadX, y: y + aheadY }];
   return [-1, 0, 1].map((side, index) => ({
     id: id + index * MAX_CONTACTS, // different from every other finger's
-    x: trioAt + x - startX + (side * TRIO_MM) / MM_PER_PX,
-    y: trioAt + y - startY,
+    x: trioAt + x + aheadX - startX + (side * TRIO_MM) / MM_PER_PX,
+    y: trioAt + y + aheadY - startY,
   }));
 }
 

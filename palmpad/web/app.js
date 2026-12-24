@@ -1,7 +1,7 @@
 // Screens, settings and the connection. The touch surface is in pad.js, the
 // on-screen keyboard in keys.js, phone typing in typing.js.
 
-import { MM_PER_PX } from "./contacts.js";
+import { MM_PER_PX, SWIPE_GAIN } from "./contacts.js";
 import { TYPING_KEYS, buildKeys } from "./keys.js";
 import { openLink, parsePairing } from "./link.js";
 import { createPad } from "./pad.js";
@@ -14,6 +14,7 @@ const PING_MS = 1000;
 const LOST_AFTER_MS = 4000;
 const BACK_TWICE_MS = 2000;
 const TAKEN_MS = 5000;
+const LARGEST_MM = 700; // that the laptop accepts, see SIZE_LIMITS_MM in laptop.py
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -97,8 +98,13 @@ let lastHeard = 0;
 // One size for all of them means it never has to be replaced while in use.
 const longestSide = () => Math.max(screen.width, screen.height, innerWidth, innerHeight);
 
+// The screen lies in the middle of it. Swipes go further than the fingers, so they need
+// room around it.
+const screenMm = () => longestSide() * MM_PER_PX * settings.speed;
+const marginMm = () => Math.min(screenMm() * (SWIPE_GAIN - 1), (LARGEST_MM - screenMm()) / 2);
+
 function size() {
-  const mm = longestSide() * MM_PER_PX * settings.speed;
+  const mm = screenMm() + 2 * marginMm();
   return { w: mm, h: mm };
 }
 
@@ -318,6 +324,7 @@ const pad = createPad($("stage"), $("dots"), {
   link: liveLink,
   settings,
   palm: () => (screenName === "touchpad" ? settings.palm / 100 : 0),
+  origin: marginMm,
   three,
   middle: () => longestSide() / 2,
   onTaken: () => showHint("Your phone took that gesture. Tap “3 fingers”, then swipe with one.", TAKEN_MS),

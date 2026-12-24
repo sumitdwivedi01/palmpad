@@ -153,3 +153,29 @@ Impossible: making the phone see four touches when three fingers are down, which
 would have liked best. The phone counts real touches before the page hears of them, and
 events made by a page never leave it. Tried and removed: reporting four real fingers as
 three. Three fingers are three and four are four.
+
+## 17. Swipes are shorter than on a touchpad
+
+Three fingers side by side take up most of a phone's width, so Sumit's fingers left the
+screen before a sideways swipe was long enough. He asked for 3 cm to do what 5 cm did, on
+the phone only, not on the laptop's own touchpad.
+
+So with three or more fingers down, and with the "3 fingers" button, every movement counts
+5/3 times (`SWIPE_GAIN` in `contacts.js`). One and two fingers are not affected. The page
+does it, like the pointer speed, because it makes up for the small screen and then needs no
+new laptop program. It starts after 1.3 mm, so that tapping with three fingers still works,
+and what a finger has gained stays until it lifts, because giving it back would be a
+movement.
+
+Measured with libinput 1.31.1, the sum of what a desktop is told about a swipe (GNOME
+changes the workspace at about 215, or earlier if the fingers are quick):
+
+| Swipe with three fingers | Before | Now |
+|---|---|---|
+| 30 mm in 0.15 to 0.4 s | 294 | 491 |
+| 50 mm in 0.4 s | 491 | 818 |
+| 30 mm in 0.08 s, screen read 60 times a second | 198 | 331 |
+
+In the last row the simple version got only 162: libinput takes a finger that speeds up by
+more than 7 mm within 12 ms for a fault and ignores that movement. That is why the gain is
+lower while the fingers speed up very quickly.

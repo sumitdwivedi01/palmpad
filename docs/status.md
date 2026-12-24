@@ -22,14 +22,16 @@ the laptop program.
 | macOS 15 and 26, Apple chips | **Not yet** | Yes |
 | macOS 15, Intel | Not yet | Yes. Swipes were also seen opening Mission Control and the app's windows, and the volume keys work |
 | Installers | Not yet | Yes, on all three systems, Intel Macs included |
+| Shorter swipes with three and four fingers | **Not yet** | The page's own output, given to libinput 1.31.1: 30 mm do what 50 mm did |
 | "3 fingers" button | Yes, by Sumit: works, but tapping it before each swipe is tiresome | Only against a pretend laptop, in a browser at phone size |
 | Four-finger gestures, brightness and media keys | Not yet | Only their recognition |
 | iPhone | Not yet | No |
 
 ## Try next, with a real phone
 
-1. On a phone that takes screenshots with three fingers: try three fingers while the palm
-   rests on the screen.
+1. Swipe with three and four fingers: is 3 cm right? If not, change `SWIPE_GAIN` in
+   `contacts.js`. On a phone that takes screenshots with three fingers, also try them while
+   the palm rests on the screen.
 2. Linux: update, then use the keyboard and phone typing for a while.
 3. Windows 11 laptop: install, answer the network question with both boxes ticked, try
    scrolling, pinching and three-finger swipes.
@@ -70,3 +72,4 @@ Limits that are by design are in [product.md](product.md#known-limits).
 | 24 December 2026 | 0.4.0: split into a core and one folder per system. Windows and macOS. No dependence on GNOME or a US layout. Installers. Tests on real machines. These documents |
 | 24 December 2026 | "3 fingers" button, because phones take three-finger swipes for screenshots |
 | 24 December 2026 | Four fingers counted as three for an hour. Sumit didn't want it, so it was removed |
+| 24 December 2026 | Three- and four-finger swipes need 3 cm instead of 5 |

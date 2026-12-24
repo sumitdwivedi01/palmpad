@@ -29,7 +29,7 @@ doing small tasks. Not for games or precise drawing.
 
 | Area | What it does |
 |---|---|
-| Touchpad | Move, tap, double tap, two-finger tap for right click, tap-and-slide or hold-and-slide to drag, scroll with glide, pinch to zoom, three- and four-finger swipes, or one finger after tapping "3 fingers" |
+| Touchpad | Move, tap, double tap, two-finger tap for right click, tap-and-slide or hold-and-slide to drag, scroll with glide, pinch to zoom, three- and four-finger swipes, or one finger after tapping "3 fingers". Swipes need 3 cm where a touchpad needs 5 |
 | Keyboard | Laptop keys with a touchpad above them. Ctrl, Alt, Shift (and Cmd on a Mac) stay down after a tap until the next key. Symbols, F keys, volume, brightness and media keys |
 | Phone typing | The phone's own keyboard with autocorrect, voice and any language, including emoji |
 | Settings | Palm rest size, pointer speed, vibration, hold to drag |

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Contacts, MM_PER_PX } from "../../palmpad/web/contacts.js";
+import { Contacts, MM_PER_PX, SWIPE_GAIN } from "../../palmpad/web/contacts.js";
 
 const REST = 600; // palm rest starts here, in px
 const px = (mm) => mm / MM_PER_PX;
@@ -112,6 +112,62 @@ test("three fingers are three, and four are four", () => {
     for (let id = 1; id <= count; id += 1) c.down(at(id, id * 60, 300), REST);
     assert.equal(decode(c.encode(0, 0)).length, count);
   }
+});
+
+// How far each finger went for the laptop, in mm, when all move `mm` to the right,
+// 1 mm every `ms`.
+function carried(count, mm, { trioAt = null, ms = 8 } = {}) {
+  const c = new Contacts();
+  const ids = Array.from({ length: count }, (_, i) => i + 1);
+  for (const id of ids) c.down(at(id, id * 60, 300), REST, trioAt);
+  const start = decode(c.encode(0, 0));
+  for (let done = 1; done <= mm; done += 1) {
+    for (const id of ids) c.move(at(id, id * 60 + px(done), 300, 8, done * ms), REST);
+  }
+  return decode(c.encode(0, 0)).map((f, i) => Math.round((f.x - start[i].x) / 40));
+}
+
+test("swipes go further than the fingers, with three, four and the button", () => {
+  // The first 2 mm could still be a tap.
+  const far = Math.round(2 + 28 * SWIPE_GAIN);
+  assert.deepEqual(carried(3, 30), Array(3).fill(far));
+  assert.deepEqual(carried(4, 30), Array(4).fill(far));
+  assert.deepEqual(carried(1, 30, { trioAt: 400 }), Array(3).fill(far));
+});
+
+test("a very quick swipe gains less, because Linux ignores sudden jumps", () => {
+  const [slow] = carried(3, 30, { ms: 4 });
+  const [quick] = carried(3, 30, { ms: 1.5 });
+  assert.equal(slow, Math.round(2 + 28 * SWIPE_GAIN));
+  assert.ok(quick > 40 && quick < slow, `${quick} mm`);
+});
+
+test("pointing and scrolling stay as they are", () => {
+  assert.deepEqual(carried(1, 30), [30]);
+  assert.deepEqual(carried(2, 30), [30, 30]);
+});
+
+test("a finger that stays after a swipe doesn't jump, and moves normally", () => {
+  const c = new Contacts();
+  for (const id of [1, 2, 3]) c.down(at(id, id * 60, 300), REST);
+  for (const x of [20, 100, 200]) for (const id of [1, 2, 3]) c.move(at(id, id * 60 + x, 300, 8, x), REST);
+  const [before] = decode(c.encode(0, 0));
+  c.up(at(2, 320, 300)), c.up(at(3, 380, 300));
+  const [after] = decode(c.encode(0, 0));
+  assert.deepEqual(after, before);
+  c.move(at(1, 260 + px(10), 300), REST);
+  assert.equal(decode(c.encode(0, 0))[0].x - after.x, 400);
+});
+
+test("three fingers tapping stay in place, however little they tremble", () => {
+  assert.deepEqual(carried(3, 1), [1, 1, 1]);
+});
+
+test("there is room to swipe left from the left edge", () => {
+  const c = new Contacts();
+  for (const id of [1, 2, 3]) c.down(at(id, id * 60, 300), REST);
+  for (const x of [50, 20, 0]) for (const id of [1, 2, 3]) c.move(at(id, x, 300, 8, 200 - x), REST);
+  assert.ok(decode(c.encode(0, 0, 1, 80)).every((f) => f.x > 0));
 });
 
 test("positions are sent in real millimetres", () => {
