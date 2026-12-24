@@ -5,6 +5,7 @@ import { MM_PER_PX } from "./contacts.js";
 import { TYPING_KEYS, buildKeys } from "./keys.js";
 import { openLink, parsePairing } from "./link.js";
 import { createPad } from "./pad.js";
+import { Sticky } from "./sticky.js";
 import { system } from "./systems.js";
 import { mirrorTyping } from "./typing.js";
 
@@ -12,6 +13,7 @@ const VERSION = 2; // also in protocol.py
 const PING_MS = 1000;
 const LOST_AFTER_MS = 4000;
 const BACK_TWICE_MS = 2000;
+const TAKEN_MS = 5000;
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -93,9 +95,10 @@ let lastHeard = 0;
 
 // The virtual touchpad only has to be large enough for every screen layout.
 // One size for all of them means it never has to be replaced while in use.
+const longestSide = () => Math.max(screen.width, screen.height, innerWidth, innerHeight);
+
 function size() {
-  const longest = Math.max(screen.width, screen.height, innerWidth, innerHeight);
-  const mm = longest * MM_PER_PX * settings.speed;
+  const mm = longestSide() * MM_PER_PX * settings.speed;
   return { w: mm, h: mm };
 }
 
@@ -234,10 +237,17 @@ window.addEventListener("popstate", () => {
   }
   lastBack = performance.now();
   history.pushState({ screen: "open" }, "");
-  $("hint").textContent = "Go back again for the menu";
-  $("hint").hidden = false;
-  setTimeout(() => ($("hint").hidden = true), BACK_TWICE_MS);
+  showHint("Go back again for the menu", BACK_TWICE_MS);
 });
+
+let hintTimer = 0;
+
+function showHint(text, ms) {
+  $("hint").textContent = text;
+  $("hint").hidden = false;
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => ($("hint").hidden = true), ms);
+}
 
 async function setFullScreen(on) {
   try {
@@ -285,11 +295,32 @@ const sendKey = (code, down) => liveLink()?.send(JSON.stringify({ t: "key", k: c
 const sendText = (text, backspaces) =>
   liveLink()?.send(JSON.stringify({ t: "text", s: text, b: backspaces }));
 
+// Many phones take a screenshot or split the screen when three fingers move together,
+// and no web page can stop that. With this button one finger is enough.
+const three = new Sticky((on) => {
+  $("three").classList.toggle("on", on);
+  $("three").setAttribute("aria-pressed", on);
+});
+$("three").addEventListener("pointerdown", (event) => {
+  vibrate(8);
+  three.down(event.pointerId);
+});
+for (const type of ["pointerup", "pointercancel"]) {
+  $("three").addEventListener(type, (event) => three.up(event.pointerId));
+}
+// Keeps the phone's keyboard open.
+for (const type of ["touchstart", "mousedown"]) {
+  $("three").addEventListener(type, (event) => event.preventDefault(), { passive: false });
+}
+
 const typing = mirrorTyping($("typed"), sendText);
 const pad = createPad($("stage"), $("dots"), {
   link: liveLink,
   settings,
   palm: () => (screenName === "touchpad" ? settings.palm / 100 : 0),
+  three,
+  middle: () => longestSide() / 2,
+  onTaken: () => showHint("Your phone took that gesture. Tap “3 fingers”, then swipe with one.", TAKEN_MS),
   // A click can move the laptop's cursor, so older text can't be corrected now.
   onTap: typing.reset,
   vibrate,

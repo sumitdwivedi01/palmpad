@@ -29,7 +29,7 @@ doing small tasks. Not for games or precise drawing.
 
 | Area | What it does |
 |---|---|
-| Touchpad | Move, tap, double tap, two-finger tap for right click, tap-and-slide or hold-and-slide to drag, scroll with glide, pinch to zoom, three- and four-finger swipes |
+| Touchpad | Move, tap, double tap, two-finger tap for right click, tap-and-slide or hold-and-slide to drag, scroll with glide, pinch to zoom, three- and four-finger swipes, or one finger after tapping "3 fingers" |
 | Keyboard | Laptop keys with a touchpad above them. Ctrl, Alt, Shift (and Cmd on a Mac) stay down after a tap until the next key. Symbols, F keys, volume, brightness and media keys |
 | Phone typing | The phone's own keyboard with autocorrect, voice and any language, including emoji |
 | Settings | Palm rest size, pointer speed, vibration, hold to drag |
@@ -61,8 +61,9 @@ What three- and four-finger gestures do:
 - **Several keyboard layouts on Wayland:** desktops don't tell which one is active, so
   PalmPad assumes the first. X11, Windows and macOS are not affected.
 - **iPhone:** untested. Safari follows five touches at most, including the palm.
-- **Phones with their own three-finger gestures** (screenshots on Xiaomi, OnePlus, Oppo,
-  Realme, Vivo) take those away from PalmPad until the user turns them off.
+- **Phones with their own three-finger gestures** (Xiaomi, OnePlus, Oppo, Realme, Vivo
+  and others) take a screenshot or split the screen. No web page can turn that off, so the
+  "3 fingers" button lets one finger count as three.
 
 ## Decided against
 

@@ -22,21 +22,27 @@ the laptop program.
 | macOS 15 and 26, Apple chips | **Not yet** | Yes |
 | macOS 15, Intel | Not yet | Yes. Swipes were also seen opening Mission Control and the app's windows, and the volume keys work |
 | Installers | Not yet | Yes, on all three systems, Intel Macs included |
+| "3 fingers" button | **Not yet** | Only against a pretend laptop, in a browser at phone size |
 | Four-finger gestures, brightness and media keys | Not yet | Only their recognition |
 | iPhone | Not yet | No |
 
 ## Try next, with a real phone
 
-1. Linux: update, then use the keyboard and phone typing for a while.
-2. Windows 11 laptop: install, answer the network question with both boxes ticked, try
+1. On a phone that takes screenshots with three fingers: tap "3 fingers", then swipe up,
+   down and sideways with one. Also try three fingers while the palm rests on the screen.
+2. Linux: update, then use the keyboard and phone typing for a while.
+3. Windows 11 laptop: install, answer the network question with both boxes ticked, try
    scrolling, pinching and three-finger swipes.
-3. Mac: install, allow Terminal under Accessibility, try the same.
+4. Mac: install, allow Terminal under Accessibility, try the same.
 
 Write down what feels wrong, with the system and phone model, under "Known problems".
 
 ## Known problems
 
-None reported yet. Limits that are by design are in [product.md](product.md#known-limits).
+- Sumit's phone sometimes takes a screenshot or splits the screen on three-finger swipes
+  (24 December 2026). The "3 fingers" button is the answer to that; not yet confirmed.
+
+Limits that are by design are in [product.md](product.md#known-limits).
 
 ## Ideas, most useful first
 
@@ -61,3 +67,4 @@ None reported yet. Limits that are by design are in [product.md](product.md#know
 | 23 December 2026 | Menu, keyboard, phone typing, connection without a certificate warning, installable page |
 | 24 December 2026 | Website on Vercel. Repository public |
 | 24 December 2026 | 0.4.0: split into a core and one folder per system. Windows and macOS. No dependence on GNOME or a US layout. Installers. Tests on real machines. These documents |
+| 24 December 2026 | "3 fingers" button, because phones take three-finger swipes for screenshots |

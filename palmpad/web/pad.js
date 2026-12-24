@@ -10,12 +10,19 @@ const BUTTON_LEFT = 1;
 const BACKLOG_BYTES = 1024;
 
 // `link()` returns the current connection or null, `palm()` the share of the
-// surface that is palm rest, and `onTap()` runs when the laptop gets a click.
-export function createPad(stage, dots, { link, settings, palm, onTap, vibrate }) {
+// surface that is palm rest. While `three` (a Sticky) is on, one finger counts as three,
+// starting at `middle()`. `onTap()` runs when the laptop gets a click, and `onTaken()`
+// when the phone keeps a gesture with several fingers for itself.
+export function createPad(
+  stage,
+  dots,
+  { link, settings, palm, three, middle, onTap, onTaken, vibrate },
+) {
   const contacts = new Contacts();
   let held = false;
   let holdTimer = 0;
-  let mostFingers = 0;
+  let mostFingers = 0; // on the phone since the first one landed
+  let trio = false; // the first one counts as three
   let pendingTime = 0;
   let flushQueued = false;
 
@@ -62,7 +69,10 @@ export function createPad(stage, dots, { link, settings, palm, onTap, vibrate })
     if (event.pointerType === "mouse" && event.button !== 0) return;
     flushMoves();
     const touch = toTouch(event);
-    if (!contacts.down(touch, restTop())) return;
+    const first = contacts.fingers.size === 0;
+    if (!contacts.down(touch, restTop(), first && three.on ? middle() : null)) return;
+    if (first) trio = three.on;
+    if (trio) three.use();
     mostFingers = Math.max(mostFingers, contacts.fingers.size);
     armHold();
     send(touch.time, true);
@@ -90,8 +100,7 @@ export function createPad(stage, dots, { link, settings, palm, onTap, vibrate })
         vibrate(8);
         onTap();
       }
-      setHeld(false);
-      mostFingers = 0;
+      allLifted();
     }
     send(touch.time, true);
     draw();
@@ -102,18 +111,24 @@ export function createPad(stage, dots, { link, settings, palm, onTap, vibrate })
     if (!contacts.cancel(event.pointerId)) return;
     clearHold();
     if (contacts.fingers.size === 0) {
-      setHeld(false);
-      mostFingers = 0;
+      if (mostFingers > 1) onTaken();
+      allLifted();
     }
     send(event.timeStamp, true);
     draw();
   }
 
+  function allLifted() {
+    setHeld(false);
+    mostFingers = 0;
+    three.done();
+  }
+
   function letGo() {
     flushQueued = false;
     clearHold();
-    setHeld(false);
-    mostFingers = 0;
+    allLifted();
+    three.reset();
     if (contacts.fingers.size) {
       contacts.cancelAll();
       send(performance.now(), true);
@@ -124,7 +139,7 @@ export function createPad(stage, dots, { link, settings, palm, onTap, vibrate })
 
   function armHold() {
     clearHold();
-    if (!settings.holdDrag || mostFingers !== 1) return;
+    if (!settings.holdDrag || mostFingers !== 1 || trio) return;
     holdTimer = setTimeout(() => {
       holdTimer = 0;
       setHeld(true);

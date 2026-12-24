@@ -82,7 +82,8 @@ input:focus-visible {
   display: flex;
 }
 
-[data-screen="menu"] #back {
+[data-screen="menu"] #back,
+[data-screen="menu"] #three {
   visibility: hidden;
 }
 
@@ -111,6 +112,15 @@ input:focus-visible {
 #back span {
   font-size: 20px;
   margin-right: 2px;
+}
+
+#bar #three {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  touch-action: none;
 }
 
 #status {
@@ -316,7 +326,8 @@ input:focus-visible {
   border-color: var(--muted);
 }
 
-.keys-row button.on {
+.keys-row button.on,
+#bar #three.on {
   background: var(--accent);
   border-color: var(--accent);
   color: #201305;
@@ -343,7 +354,10 @@ input:focus-visible {
   background: var(--text);
   color: var(--ground);
   font-size: 14px;
-  white-space: nowrap;
+  width: max-content;
+  max-width: 88vw;
+  text-align: center;
+  pointer-events: none;
 }
 
 /* A small settle when a screen opens */

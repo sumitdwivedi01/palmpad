@@ -37,7 +37,7 @@ text ──── typing.js ────────────┘    (--local)
 | `platforms/base.py` | What a system has to provide: `Platform`, `Touchpad`, `KeyboardDevice` |
 | `platforms/linux`, `windows`, `macos` | One folder per system. `system.py` is the entrance |
 | `gestures/` | Our own gesture recognition, for systems that don't take fingers |
-| `web/` | The phone page. `app.js` screens and connection, `pad.js` touch surface, `contacts.js` palm filter, `keys.js` laptop keys, `typing.js` phone keyboard, `link.js` connection, `systems.js` what differs per system, `sw.js` offline copy |
+| `web/` | The phone page. `app.js` screens and connection, `pad.js` touch surface, `contacts.js` palm filter, `keys.js` laptop keys, `typing.js` phone keyboard, `sticky.js` buttons that stay on after a tap, `link.js` connection, `systems.js` what differs per system, `sw.js` offline copy |
 | `website/` (top level) | About page, installers, `build.sh` that puts the site together |
 
 ## Connecting

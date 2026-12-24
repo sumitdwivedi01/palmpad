@@ -1,6 +1,7 @@
 // The on-screen laptop keyboard: which keys exist and how presses behave.
 // KeyLogic and the layout have no DOM; buildKeys() draws them.
 
+import { Sticky } from "./sticky.js";
 import { system } from "./systems.js";
 
 const key = (code, label, more = {}) => ({ code, label, ...more });
@@ -104,7 +105,7 @@ export const TYPING_KEYS = [TOP[0], TOP[1], ...ARROWS, key("Enter", "Enter", { w
 export class KeyLogic {
   #send;
   #pressed = new Map(); // pointerId -> {key, addedShift}
-  #modifiers = new Map(); // code -> {pointer, used, unlatch}
+  #modifiers = new Map(); // code -> Sticky
 
   constructor(send) {
     this.#send = send;
@@ -112,46 +113,31 @@ export class KeyLogic {
 
   // Codes of the modifiers that are down, for highlighting.
   get active() {
-    return new Set(this.#modifiers.keys());
+    return new Set([...this.#modifiers].filter(([, modifier]) => modifier.on).map(([code]) => code));
   }
 
   down(pointerId, key) {
     if (key.sticky || key.modifier) {
-      const current = this.#modifiers.get(key.code);
-      if (current?.pointer != null) return; // second finger on the same key
-      if (current) {
-        current.pointer = pointerId;
-        current.unlatch = true;
-      } else {
-        this.#modifiers.set(key.code, { pointer: pointerId, used: !key.sticky, unlatch: false });
-        this.#send(key.code, true);
-      }
+      this.#modifier(key.code).down(pointerId, Boolean(key.sticky));
       return;
     }
     if ([...this.#pressed.values()].some((p) => p.key.code === key.code)) return;
-    for (const modifier of this.#modifiers.values()) modifier.used = true;
-    const addedShift = Boolean(key.shift) && !this.#modifiers.has("ShiftLeft");
+    for (const modifier of this.#modifiers.values()) modifier.use();
+    const addedShift = Boolean(key.shift) && !this.#modifier("ShiftLeft").on;
     if (addedShift) this.#send("ShiftLeft", true);
     this.#send(key.code, true);
     this.#pressed.set(pointerId, { key, addedShift });
   }
 
   up(pointerId) {
-    for (const [code, modifier] of this.#modifiers) {
-      if (modifier.pointer !== pointerId) continue;
-      modifier.pointer = null;
-      if (modifier.used || modifier.unlatch) this.#release(code);
-      return;
-    }
+    for (const modifier of this.#modifiers.values()) if (modifier.up(pointerId)) return;
     const press = this.#pressed.get(pointerId);
     if (!press) return;
     this.#pressed.delete(pointerId);
     this.#send(press.key.code, false);
     if (press.addedShift) this.#send("ShiftLeft", false);
     if (this.#pressed.size) return;
-    for (const [code, modifier] of this.#modifiers) {
-      if (modifier.pointer == null) this.#release(code);
-    }
+    for (const modifier of this.#modifiers.values()) modifier.done();
   }
 
   releaseAll() {
@@ -160,12 +146,14 @@ export class KeyLogic {
       if (addedShift) this.#send("ShiftLeft", false);
     }
     this.#pressed.clear();
-    for (const code of this.#modifiers.keys()) this.#release(code);
+    for (const modifier of this.#modifiers.values()) modifier.reset();
   }
 
-  #release(code) {
-    this.#modifiers.delete(code);
-    this.#send(code, false);
+  #modifier(code) {
+    if (!this.#modifiers.has(code)) {
+      this.#modifiers.set(code, new Sticky((on) => this.#send(code, on)));
+    }
+    return this.#modifiers.get(code);
   }
 }
 

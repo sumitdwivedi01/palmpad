@@ -68,8 +68,9 @@ What your system asks the first time:
 - **The phone keeps looking for the laptop.** Check that both are on the same network, and
   that a firewall lets UDP port 47800 in (TCP with `--local`). Some guest networks keep
   devices apart; the phone's hotspot always works. Then try `palmpad --local`.
-- **Three-finger swipes take a screenshot** (Xiaomi, OnePlus, Oppo, Realme, Vivo): turn
-  that gesture off in the phone's settings.
+- **Three-finger swipes take a screenshot or split the phone's screen** (Xiaomi, OnePlus,
+  Oppo, Realme, Vivo and others). Tap **3 fingers** at the top, then swipe with one finger.
+  You can also hold it with your thumb for several swipes.
 - **The palm triggers "swipe up for home".** Use Android's *app pinning* or three-button
   navigation.
 - **Windows ignores PalmPad in one program.** That program probably runs as administrator.

@@ -18,6 +18,9 @@ const NEAR_REST_MM = 10;
 // Once a contact has clearly moved like a finger, never reclassify it.
 const COMMITTED_MM = 3;
 
+// Between the three fingers that stand for one, about as far as real ones.
+const TRIO_MM = 12;
+
 export const TAP_MS = 180;
 export const TAP_MOVE_MM = 1.3;
 
@@ -30,8 +33,10 @@ export class Contacts {
   }
 
   // `touch` is {pointerId, x, y, size, time}: CSS pixels relative to the pad.
-  // `restTop` is the y where the palm rest begins.
-  down(touch, restTop) {
+  // `restTop` is the y where the palm rest begins. With `trioAt` the laptop gets three
+  // fingers for this one, starting side by side at that x and y. It only matters how they
+  // move, and in the middle of the virtual touchpad they have room for that.
+  down(touch, restTop, trioAt = null) {
     const inRest = touch.y >= restTop;
     if (inRest || this.#looksLikePalm(touch, restTop) || this.fingers.size >= MAX_FINGERS) {
       this.palms.add(touch.pointerId);
@@ -45,6 +50,7 @@ export class Contacts {
       startY: touch.y,
       startTime: touch.time,
       travel: 0,
+      trioAt,
     });
     return true;
   }
@@ -86,8 +92,8 @@ export class Contacts {
   }
 
   encode(timeMs, buttons, scale = 1) {
-    const all = [...this.fingers.values(), ...this.cancelled].slice(0, MAX_CONTACTS);
-    const firstCancelled = this.fingers.size;
+    const down = [...this.fingers.values()].flatMap(asContacts);
+    const all = [...down, ...this.cancelled.flatMap(asContacts)].slice(0, MAX_CONTACTS);
     const view = new DataView(new ArrayBuffer(HEADER_BYTES + all.length * 6));
     this.sequence = (this.sequence + 1) & 0xffff;
     view.setUint8(0, 1);
@@ -99,7 +105,7 @@ export class Contacts {
     all.forEach((finger, index) => {
       const at = HEADER_BYTES + index * 6;
       view.setUint8(at, finger.id);
-      view.setUint8(at + 1, index >= firstCancelled ? 1 : 0);
+      view.setUint8(at + 1, index >= down.length ? 1 : 0);
       view.setUint16(at + 2, clampU16(finger.x * toUnits), true);
       view.setUint16(at + 4, clampU16(finger.y * toUnits), true);
     });
@@ -124,6 +130,15 @@ export class Contacts {
     while (used.has(id)) id += 1;
     return id;
   }
+}
+
+function asContacts({ id, x, y, startX, startY, trioAt }) {
+  if (trioAt === null) return [{ id, x, y }];
+  return [-1, 0, 1].map((side, index) => ({
+    id: id + index * MAX_CONTACTS, // different from every other finger's
+    x: trioAt + x - startX + (side * TRIO_MM) / MM_PER_PX,
+    y: trioAt + y - startY,
+  }));
 }
 
 function clampU16(value) {

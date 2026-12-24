@@ -77,6 +77,35 @@ test("ids are reused only after the finger is gone", () => {
   assert.deepEqual(decode(c.encode(0, 0)).map((f) => f.id).sort(), [0, 1]);
 });
 
+test("one finger can stand for three that move like it", () => {
+  const c = new Contacts();
+  const middle = px(75);
+  assert.equal(c.down(at(1, px(5), px(90)), REST, middle), true);
+  const start = decode(c.encode(0, 0));
+  c.move(at(1, px(25), px(60)), REST);
+  const end = decode(c.encode(0, 0));
+  assert.equal(new Set(start.map((f) => f.id)).size, 3);
+  assert.deepEqual(end.map((f) => f.id), start.map((f) => f.id));
+  assert.deepEqual(start.map((f) => [f.x / 40, f.y / 40]), [[63, 75], [75, 75], [87, 75]]);
+  assert.deepEqual(end.map((f, i) => [f.x - start[i].x, f.y - start[i].y]), Array(3).fill([800, -1200]));
+  c.up(at(1, px(25), px(60)));
+  assert.equal(decode(c.encode(0, 0)).length, 0);
+});
+
+test("all three are cancelled together, so nothing is clicked", () => {
+  const c = new Contacts();
+  c.down(at(1, 100, 100), REST, 400);
+  c.cancel(1);
+  assert.deepEqual(decode(c.encode(0, 0)).map((f) => f.cancelled), [true, true, true]);
+});
+
+test("the three never share an id with other fingers", () => {
+  const c = new Contacts();
+  c.down(at(1, 100, 100), REST, 400);
+  for (const id of [2, 3, 4, 5]) c.down(at(id, 100, 100), REST);
+  assert.equal(new Set(decode(c.encode(0, 0)).map((f) => f.id)).size, 7);
+});
+
 test("positions are sent in real millimetres", () => {
   const c = new Contacts();
   c.down(at(1, 160, 320), REST); // 160 px = 1 inch = 25.4 mm

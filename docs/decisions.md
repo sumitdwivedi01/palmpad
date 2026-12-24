@@ -121,3 +121,30 @@ If breaking changes ever become likely, switch to tagged releases.
 Imitations of the kernel and of Windows catch logic errors, but only real systems show
 what a tap does. GitHub's machines are free for public repositories and have real Windows
 11 and macOS desktops, so every push performs gestures there. See [testing.md](testing.md).
+
+## 16. One finger can count as three
+
+Many Android phones take a screenshot when three fingers move down, and split the screen
+when they move up. The phone's system does that before any app is asked, so neither a web
+page nor an ordinary app can turn it off.
+
+[A copy of Xiaomi's and Oppo's detection](https://review.statixos.com/changes/android_frameworks_base~10202/revisions/3/patch?download=&raw=)
+from 2019 shows when it reacts: exactly three touches, all within half a second and 150 dp
+of each other from top to bottom. A fourth touch, such as a resting palm, switches it off
+until every finger has lifted. That explains why it happens only sometimes. Newer phones
+may differ, so we don't rely on it.
+
+Instead the "3 fingers" button in the top bar makes one finger count as three. It works
+like Ctrl on the keyboard: tap it for one swipe, or hold it for several. The phone page
+sends three contacts that move like the finger, so laptops need no update and use their own
+gesture settings. They start in the middle of the virtual touchpad, where there is room in
+every direction. This doesn't break the rule that the laptop decides what fingers mean: the
+page still only says where fingers are.
+
+When the phone takes a gesture with several fingers away, the page says how to do it with
+one. It can only notice that on phones that also cancel the touches.
+
+Rejected: a strip for one-finger swipes, because the bottom is where the palm lies, the top
+leaves no room to swipe up, and the sides belong to Android's back gesture. Not tried: some
+phones can block these gestures for chosen apps (Motorola's screenshot settings, the game
+modes of Xiaomi, OnePlus and Realme), perhaps also for the installed page.
