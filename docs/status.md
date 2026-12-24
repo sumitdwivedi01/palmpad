@@ -22,16 +22,14 @@ the laptop program.
 | macOS 15 and 26, Apple chips | **Not yet** | Yes |
 | macOS 15, Intel | Not yet | Yes. Swipes were also seen opening Mission Control and the app's windows, and the volume keys work |
 | Installers | Not yet | Yes, on all three systems, Intel Macs included |
-| "3 fingers" button | Yes, by Sumit: works, but tapping it each time is tiresome | Only against a pretend laptop, in a browser at phone size |
-| Four fingers count as three | **Not yet** | Only against a pretend laptop, in a browser at phone size |
-| Four-finger gestures of the laptop, brightness and media keys | Not yet | Only their recognition |
+| "3 fingers" button | Yes, by Sumit: works, but tapping it before each swipe is tiresome | Only against a pretend laptop, in a browser at phone size |
+| Four-finger gestures, brightness and media keys | Not yet | Only their recognition |
 | iPhone | Not yet | No |
 
 ## Try next, with a real phone
 
-1. On a phone that takes screenshots with three fingers: swipe up, down and sideways with
-   four, and with three while the palm or a thumb rests on the screen. If that never takes a
-   screenshot, ask Sumit whether the "3 fingers" button can go.
+1. On a phone that takes screenshots with three fingers: try three fingers while the palm
+   rests on the screen.
 2. Linux: update, then use the keyboard and phone typing for a while.
 3. Windows 11 laptop: install, answer the network question with both boxes ticked, try
    scrolling, pinching and three-finger swipes.
@@ -42,8 +40,8 @@ Write down what feels wrong, with the system and phone model, under "Known probl
 ## Known problems
 
 - Sumit's phone sometimes takes a screenshot or splits the screen on three-finger swipes
-  (24 December 2026). The "3 fingers" button avoids it but is tiresome. Four fingers now
-  count as three; not yet confirmed that the phone leaves them alone.
+  (24 December 2026). The "3 fingers" button avoids it, but tapping it each time is
+  tiresome. No better way is known.
 
 Limits that are by design are in [product.md](product.md#known-limits).
 
@@ -71,4 +69,4 @@ Limits that are by design are in [product.md](product.md#known-limits).
 | 24 December 2026 | Website on Vercel. Repository public |
 | 24 December 2026 | 0.4.0: split into a core and one folder per system. Windows and macOS. No dependence on GNOME or a US layout. Installers. Tests on real machines. These documents |
 | 24 December 2026 | "3 fingers" button, because phones take three-finger swipes for screenshots |
-| 24 December 2026 | Four fingers count as three, so no button is needed before a swipe |
+| 24 December 2026 | Four fingers counted as three for an hour. Sumit didn't want it, so it was removed |

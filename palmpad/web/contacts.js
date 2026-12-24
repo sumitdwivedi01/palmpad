@@ -7,8 +7,6 @@ export const UNITS_PER_MM = 40;
 export const MM_PER_PX = 25.4 / 160;
 
 const MAX_FINGERS = 5;
-// More than this many are reported as this many, if the settings say so.
-const SWIPE_FINGERS = 3;
 const MAX_CONTACTS = 16;
 const HEADER_BYTES = 9;
 
@@ -38,14 +36,12 @@ export class Contacts {
   // `restTop` is the y where the palm rest begins. With `trioAt` the laptop gets three
   // fingers for this one, starting side by side at that x and y. It only matters how they
   // move, and in the middle of the virtual touchpad they have room for that.
-  // With `atMostThree` the laptop never hears of a fourth or fifth finger.
-  down(touch, restTop, { trioAt = null, atMostThree = false } = {}) {
+  down(touch, restTop, trioAt = null) {
     const inRest = touch.y >= restTop;
     if (inRest || this.#looksLikePalm(touch, restTop) || this.fingers.size >= MAX_FINGERS) {
       this.palms.add(touch.pointerId);
       return false;
     }
-    const reported = [...this.fingers.values()].filter((finger) => !finger.spare).length;
     this.fingers.set(touch.pointerId, {
       id: this.#freeId(),
       x: touch.x,
@@ -55,8 +51,6 @@ export class Contacts {
       startTime: touch.time,
       travel: 0,
       trioAt,
-      // Stays so when the others lift first: appearing then would look like a tap.
-      spare: atMostThree && reported >= SWIPE_FINGERS,
     });
     return true;
   }
@@ -72,7 +66,6 @@ export class Contacts {
     if (finger.travel < COMMITTED_MM && this.#looksLikePalm(touch, restTop)) {
       this.#cancel(touch.pointerId, finger);
       this.palms.add(touch.pointerId);
-      if (!finger.spare) this.#replace();
     }
     return true;
   }
@@ -125,12 +118,6 @@ export class Contacts {
     this.cancelled.push(finger);
   }
 
-  // One of the three was a palm, so a finger held back is needed after all.
-  #replace() {
-    const spare = [...this.fingers.values()].find((finger) => finger.spare);
-    if (spare) spare.spare = false;
-  }
-
   #looksLikePalm(touch, restTop) {
     const size = (touch.size || 0) * MM_PER_PX;
     const nearRest = (restTop - touch.y) * MM_PER_PX < NEAR_REST_MM;
@@ -145,8 +132,7 @@ export class Contacts {
   }
 }
 
-function asContacts({ id, x, y, startX, startY, trioAt, spare }) {
-  if (spare) return [];
+function asContacts({ id, x, y, startX, startY, trioAt }) {
   if (trioAt === null) return [{ id, x, y }];
   return [-1, 0, 1].map((side, index) => ({
     id: id + index * MAX_CONTACTS, // different from every other finger's

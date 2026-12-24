@@ -5,7 +5,7 @@ palm rest so your hand can lie on the phone. Works with Windows, macOS and Linux
 to install on the phone. The story behind it is on
 [palmpad.vercel.app](https://palmpad.vercel.app/).
 
-- **Touchpad.** Tap, scroll, pinch and swipe with three fingers. Linux and Windows
+- **Touchpad.** Tap, scroll, pinch and swipe with three or four fingers. Linux and Windows
   11 see a real touchpad, so gestures do what you have already set up. On a Mac and older
   Windows, PalmPad recognises the gestures itself.
 - **Keyboard.** Laptop keys with a touchpad above them. Tap Ctrl, Alt or Shift and then a
@@ -69,11 +69,8 @@ What your system asks the first time:
   that a firewall lets UDP port 47800 in (TCP with `--local`). Some guest networks keep
   devices apart; the phone's hotspot always works. Then try `palmpad --local`.
 - **Three-finger swipes take a screenshot or split the phone's screen** (Xiaomi, OnePlus,
-  Oppo, Realme, Vivo and others). Swipe with four fingers instead: the phone should leave
-  that alone, and the laptop gets three. Or tap **3 fingers** at the top, then swipe with
-  one finger.
-- **Four-finger swipes do the same as three.** Turn off *Four fingers count as three* in the
-  settings if your laptop has gestures of its own for four.
+  Oppo, Realme, Vivo and others). Tap **3 fingers** at the top, then swipe with one finger.
+  You can also hold it with your thumb for several swipes.
 - **The palm triggers "swipe up for home".** Use Android's *app pinning* or three-button
   navigation.
 - **Windows ignores PalmPad in one program.** That program probably runs as administrator.

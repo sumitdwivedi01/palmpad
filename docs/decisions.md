@@ -149,23 +149,7 @@ leaves no room to swipe up, and the sides belong to Android's back gesture. Not 
 phones can block these gestures for chosen apps (Motorola's screenshot settings, the game
 modes of Xiaomi, OnePlus and Realme), perhaps also for the installed page.
 
-## 17. Four fingers count as three
-
-Sumit found tapping "3 fingers" before each swipe tiresome and asked for the phone to see
-four touches while the laptop gets three. A web page can't add a touch: the phone counts
-the real ones before the page hears of them, and events made by a page never leave it. But
-a real fourth finger does what was asked, because the detection in number 16 only reacts to
-exactly three.
-
-So the page reports at most three fingers and holds the others back. A finger held back
-stays so until it lifts, because one that appeared when the others lift would look like a
-tap. The exception is when one of the three turns out to be a palm.
-
-GNOME 50 already takes four fingers for three (`swipeTracker.js`: three or more), but
-Windows uses them for something else and other desktops can too, and a laptop that sees the
-fourth finger land late may start the gesture again. The price is that four-finger gestures are gone until the
-setting is turned off. It is on from the start because someone whose phone takes screenshots
-shouldn't have to look for it.
-
-The page does this, not the laptop, so it works without updating the laptop program, and
-because it makes up for something about the phone.
+Impossible: making the phone see four touches when three fingers are down, which Sumit
+would have liked best. The phone counts real touches before the page hears of them, and
+events made by a page never leave it. Tried and removed: reporting four real fingers as
+three. Three fingers are three and four are four.

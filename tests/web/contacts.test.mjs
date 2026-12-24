@@ -80,7 +80,7 @@ test("ids are reused only after the finger is gone", () => {
 test("one finger can stand for three that move like it", () => {
   const c = new Contacts();
   const middle = px(75);
-  assert.equal(c.down(at(1, px(5), px(90)), REST, { trioAt: middle }), true);
+  assert.equal(c.down(at(1, px(5), px(90)), REST, middle), true);
   const start = decode(c.encode(0, 0));
   c.move(at(1, px(25), px(60)), REST);
   const end = decode(c.encode(0, 0));
@@ -94,56 +94,24 @@ test("one finger can stand for three that move like it", () => {
 
 test("all three are cancelled together, so nothing is clicked", () => {
   const c = new Contacts();
-  c.down(at(1, 100, 100), REST, { trioAt: 400 });
+  c.down(at(1, 100, 100), REST, 400);
   c.cancel(1);
   assert.deepEqual(decode(c.encode(0, 0)).map((f) => f.cancelled), [true, true, true]);
 });
 
 test("the three never share an id with other fingers", () => {
   const c = new Contacts();
-  c.down(at(1, 100, 100), REST, { trioAt: 400 });
+  c.down(at(1, 100, 100), REST, 400);
   for (const id of [2, 3, 4, 5]) c.down(at(id, 100, 100), REST);
   assert.equal(new Set(decode(c.encode(0, 0)).map((f) => f.id)).size, 7);
 });
 
-const four = { atMostThree: true };
-
-test("the laptop gets three of four fingers, moving as they do", () => {
-  const c = new Contacts();
-  for (const id of [1, 2, 3, 4]) c.down(at(id, id * 60, 300), REST, four);
-  const start = decode(c.encode(0, 0));
-  for (const id of [1, 2, 3, 4]) c.move(at(id, id * 60, 300 - px(20)), REST);
-  const end = decode(c.encode(0, 0));
-  assert.equal(start.length, 3);
-  assert.deepEqual(end.map((f, i) => [f.id, f.x, f.y]), start.map((f) => [f.id, f.x, f.y - 800]));
-});
-
-test("the finger held back never appears later, which would click", () => {
-  const c = new Contacts();
-  for (const id of [1, 2, 3, 4]) c.down(at(id, id * 60, 300), REST, four);
-  const counts = [];
-  for (const id of [2, 1, 3]) {
-    c.up(at(id, id * 60, 300));
-    counts.push(decode(c.encode(0, 0)).length);
+test("three fingers are three, and four are four", () => {
+  for (const count of [3, 4]) {
+    const c = new Contacts();
+    for (let id = 1; id <= count; id += 1) c.down(at(id, id * 60, 300), REST);
+    assert.equal(decode(c.encode(0, 0)).length, count);
   }
-  c.cancel(4);
-  counts.push(decode(c.encode(0, 0)).length);
-  assert.deepEqual(counts, [2, 1, 0, 0]);
-});
-
-test("the finger held back takes over from a palm that looked like a finger", () => {
-  const c = new Contacts();
-  for (const id of [1, 2, 3, 4]) c.down(at(id, id * 60, 300), REST, four);
-  c.move(at(1, 60, 301, 24), REST);
-  const fingers = decode(c.encode(0, 0));
-  assert.equal(fingers.filter((f) => !f.cancelled).length, 3);
-  assert.equal(new Set(fingers.map((f) => f.id)).size, 4);
-});
-
-test("four fingers stay four if the settings say so", () => {
-  const c = new Contacts();
-  for (const id of [1, 2, 3, 4]) c.down(at(id, id * 60, 300), REST);
-  assert.equal(decode(c.encode(0, 0)).length, 4);
 });
 
 test("positions are sent in real millimetres", () => {
