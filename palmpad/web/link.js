@@ -6,6 +6,7 @@
 //
 // direct.py explains how "direct" works without a server in between.
 
+const WEBSITE = "https://palmpad.vercel.app/app/"; // also in pairing.py
 const OPEN_TIMEOUT_MS = 5000;
 // Touch frames travel without retransmission, so a late one never holds up the
 // next. Frames that start or end a touch are repeated in case one gets lost.
@@ -32,6 +33,28 @@ export function parsePairing(hash) {
     pairing.port > 0 &&
     pairing.port < 65536;
   return valid ? pairing : null;
+}
+
+// What a scanned code is for the page at `page`: a pairing, or the reason why it is none.
+// Nothing else is ever opened.
+export function readCode(text, page) {
+  let url;
+  try {
+    url = new URL(text);
+  } catch {
+    return { problem: "other" };
+  }
+  const pairing = parsePairing(url.hash);
+  // Codes without a fingerprint come from `palmpad --local`. They only work on the page
+  // which that laptop serves itself.
+  const fromLaptop = isAddress(url.hostname) || url.hostname === "localhost";
+  if (!pairing || (!pairing.fingerprint && !fromLaptop)) return { problem: "other" };
+  if (url.origin === page.origin && url.pathname === page.pathname) return { pairing, hash: url.hash };
+  // Only for PalmPad's own addresses, so that nobody is sent to somebody else's page.
+  const known = pairing.fingerprint
+    ? url.origin + url.pathname === WEBSITE
+    : url.pathname === "/" && /^[\w-]{20,}$/.test(pairing.key);
+  return { problem: known ? "elsewhere" : "other" };
 }
 
 const isAddress = (text) => /^\d{1,3}(\.\d{1,3}){3}$/.test(text);

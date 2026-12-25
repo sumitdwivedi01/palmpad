@@ -230,3 +230,34 @@ tap.
 
 What remains: a phone that takes the fingers the moment they land. Then there is no direction
 to go on, and only its settings help.
+
+## 20. Scanning inside the app, with a button for everybody (25 December 2026)
+
+Who had installed PalmPad still needed another app to scan a new code, and that could open a
+browser tab instead of the installed app. Now "Scan code" is in the menu and wherever the
+page asks for a code.
+
+**The button is always there, and what it does is decided when it is tapped.** Sumit wanted
+it that way. On a laptop it says to use a phone or tablet.
+
+- *Phone or laptop?* By `(pointer: coarse)`: is a finger the main way to point? Not by the
+  browser's name, because
+  [Chrome on large tablets](https://developer.chrome.com/blog/desktop-mode) says it runs on
+  Linux. Chrome's source (`pointer_device_android.cc`) puts the finger first on Android even
+  with a mouse attached, and the mouse first on every other system.
+- *Can it read codes?* Only browsers with `BarcodeDetector` can, which means Chrome and
+  similar ones on Android. iPhones and Firefox get "use the camera app". A library for them
+  would be the page's first, and nobody has tried PalmPad on an iPhone yet.
+
+**Every second picture is looked at as a negative.** The terminal draws the code in its own
+colours, so on a light background light and dark are swapped. Of 24 simulated photos of a
+light terminal, two readers that don't try negatives read none, and 16 when they were given
+the negative too. For a dark terminal it was 16 of 24 either way.
+
+**Only PalmPad's codes do anything.** A code has to lead to the very page that scans it. The
+page never opens an address from a code, so a fake one can't lead anywhere. Codes from
+`palmpad --local` only fit the page that laptop serves; for those it points to the camera
+app.
+
+No picture is stored or sent. The camera goes off when a code is found, when the window is
+closed and when the app is left.

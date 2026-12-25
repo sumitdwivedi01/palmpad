@@ -42,7 +42,8 @@ want to read them first; they also say how to remove it.
 palmpad
 ```
 
-Scan the QR code with the phone's camera. Both devices must be on the same network; the
+Scan the QR code with the phone's camera, or with **Scan code** if PalmPad is already open
+on the phone. Both devices must be on the same network; the
 phone's own hotspot works. Use **Install app** in the phone's menu to keep the page: it
 then opens without internet and reconnects by itself.
 

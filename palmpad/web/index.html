@@ -57,6 +57,12 @@
           <span><b>Phone typing</b>Your own keyboard, voice and any language</span>
         </button>
       </nav>
+      <button class="scan" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10" />
+        </svg>
+        Scan code
+      </button>
       <footer>
         <button id="install" type="button" hidden>Install app</button>
         <button id="open-settings" type="button">Settings</button>
@@ -89,8 +95,19 @@
     <section id="cover" hidden>
       <h2 id="cover-title"></h2>
       <p id="cover-text"></p>
+      <button id="cover-scan" class="scan" type="button" hidden>Scan code</button>
       <button id="cover-action" type="button" hidden></button>
     </section>
+
+    <dialog id="scanner" aria-labelledby="scanner-title">
+      <form method="dialog">
+        <h2 id="scanner-title"></h2>
+        <div id="scanner-view"><video id="scanner-video" muted playsinline></video></div>
+        <p id="scanner-text" role="status"></p>
+        <button id="scanner-again" type="button">Try again</button>
+        <button type="submit">Close</button>
+      </form>
+    </dialog>
 
     <dialog id="settings" aria-labelledby="settings-title">
       <form method="dialog">

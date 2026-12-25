@@ -5,6 +5,7 @@ import { MM_PER_PX, SWIPE_GAIN } from "./contacts.js";
 import { TYPING_KEYS, buildKeys } from "./keys.js";
 import { openLink, parsePairing } from "./link.js";
 import { createPad } from "./pad.js";
+import { createScanner } from "./scan.js";
 import { system } from "./systems.js";
 import { mirrorTyping } from "./typing.js";
 
@@ -71,9 +72,12 @@ const vibrate = (ms) => settings.haptics && navigator.vibrate?.(ms);
 // ----------------------------------------------------------------- pairing
 
 function loadPairing() {
-  const saved = store.get("palmpad-laptop");
   const scanned = parsePairing(location.hash);
-  if (!scanned) return saved;
+  return scanned ? remember(scanned) : store.get("palmpad-laptop");
+}
+
+function remember(scanned) {
+  const saved = store.get("palmpad-laptop");
   // The laptop's address differs per network, so remember the recent ones.
   if (scanned.addresses && saved?.fingerprint === scanned.fingerprint) {
     scanned.addresses = [...new Set([...scanned.addresses, ...saved.addresses])].slice(0, 6);
@@ -82,7 +86,25 @@ function loadPairing() {
   return scanned;
 }
 
-const pairing = loadPairing();
+let pairing = loadPairing();
+
+// Without reloading the page, which would leave full screen.
+function pairWith({ pairing: scanned, hash }) {
+  vibrate(18);
+  pairing = remember(scanned);
+  // After a reload the code in the page's address would win over the remembered one.
+  if (location.hash) history.replaceState(history.state, "", hash);
+  pad.letGo();
+  keys.releaseAll();
+  const old = link;
+  link = null;
+  ready = false;
+  retryDelay = 300;
+  old?.close();
+  setStatus("connecting", "Connecting");
+  showCover("Connecting to your laptop", "This only takes a moment.");
+  connect();
+}
 
 // -------------------------------------------------------------- connection
 
@@ -110,10 +132,12 @@ function connect() {
   clearTimeout(retryTimer);
   if (!pairing) {
     setStatus("offline", "Not paired");
-    showCover("Scan the code on your laptop", "Start PalmPad on the laptop, then scan its QR code with this phone's camera.", [
-      "What is PalmPad?",
-      () => (location.href = "https://palmpad.vercel.app/"),
-    ]);
+    showCover(
+      "Scan the code on your laptop",
+      "Start PalmPad on the laptop. It shows a QR code for your phone or tablet to scan.",
+      ["What is PalmPad?", () => (location.href = "https://palmpad.vercel.app/")],
+      true,
+    );
     return;
   }
   let farewell = null;
@@ -156,7 +180,7 @@ function showSystem(name) {
 }
 
 const FAREWELLS = {
-  key: ["This phone isn't paired", "Scan the QR code shown on your laptop to pair it."],
+  key: ["This phone isn't paired", "Scan the QR code shown on your laptop to pair it.", null, true],
   version: ["PalmPad needs an update", "Update PalmPad on your laptop, then reload this page.", ["Reload", () => location.reload()]],
   replaced: ["Another phone took over", "Only one phone can control the laptop at a time.", ["Use this phone", connect]],
   touchpad: ["The laptop refused", "PalmPad couldn't create its touchpad. The laptop's terminal says why.", ["Try again", connect]],
@@ -171,7 +195,7 @@ function onLost(why) {
     showCover(...FAREWELLS[why]);
     return;
   }
-  showCover("Looking for your laptop", "Check that PalmPad is running and that both are on the same Wi-Fi or hotspot. On a new network, scan the code again.");
+  showCover("Looking for your laptop", "Check that PalmPad is running and that both are on the same Wi-Fi or hotspot. On a new network, scan the code again.", null, true);
   retryTimer = setTimeout(connect, retryDelay);
   retryDelay = Math.min(retryDelay * 1.6, 3000);
 }
@@ -187,9 +211,10 @@ function setStatus(state, text) {
   $("status").textContent = text;
 }
 
-function showCover(title, text, action) {
+function showCover(title, text, action, canScan = false) {
   $("cover-title").textContent = title;
   $("cover-text").textContent = text;
+  $("cover-scan").hidden = !canScan;
   $("cover-action").hidden = !action;
   if (action) [$("cover-action").textContent, $("cover-action").onclick] = action;
   $("cover").hidden = false;
@@ -317,6 +342,21 @@ const keys = buildKeys(
   { send: sendKey, onPress: () => vibrate(6) },
 );
 showSystem(store.get("palmpad-system")); // most phones only ever meet one laptop
+
+const scanner = createScanner(
+  {
+    dialog: $("scanner"),
+    title: $("scanner-title"),
+    view: $("scanner-view"),
+    video: $("scanner-video"),
+    text: $("scanner-text"),
+    again: $("scanner-again"),
+  },
+  pairWith,
+);
+for (const button of document.querySelectorAll(".scan")) {
+  button.addEventListener("click", scanner.open);
+}
 
 // ----------------------------------------------------------- installed app
 

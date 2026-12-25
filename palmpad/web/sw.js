@@ -14,6 +14,7 @@ const FILES = [
   "link.js",
   "manifest.webmanifest",
   "pad.js",
+  "scan.js",
   "sticky.js",
   "style.css",
   "systems.js",

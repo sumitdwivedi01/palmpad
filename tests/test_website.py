@@ -13,6 +13,7 @@ def test_build_is_complete():
     page = (dist / "index.html").read_text()
     site = re.search(r'rel="canonical" href="([^"]+)"', page)[1]
     assert WEBSITE == f"{site}app/"
+    assert f'WEBSITE = "{WEBSITE}"' in (dist / "app/link.js").read_text()
 
     for link in re.findall(
         r'(?:href|src|content)="(/[^"#]*|' + re.escape(site) + r'[^"#]*)"', page
