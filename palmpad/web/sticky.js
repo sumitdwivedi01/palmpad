@@ -1,4 +1,4 @@
-// A button that stays on after a short tap until it has been used once, like Shift on
+// A key that stays down after a short tap until it has been used once, like Shift on
 // a phone's keyboard. Held down, it stays on for as long as the finger does. No DOM.
 
 export class Sticky {

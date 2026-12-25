@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 24 December 2026, version 0.4.0. Keep this page true; it is where every
+Last updated: 25 December 2026, version 0.4.0. Keep this page true; it is where every
 session starts.
 
 ## Now
@@ -17,33 +17,35 @@ the laptop program.
 | Keyboard, phone typing, website connection | **Not yet** | Yes |
 | Sway (Wayland), Openbox (X11) | Not yet | Yes, with German and French keyboards |
 | KDE Plasma, XFCE, Cinnamon | Not yet | No. They use the same libinput as those above |
-| Windows 11 (build 26200, ARM) with its own touchpad gestures | **Not yet** | Yes, including three-finger swipes |
+| Windows 11 (build 26200, ARM) with its own touchpad gestures | Sumit used it on Windows: works well, except with the palm down. Version not noted | Yes, including three-finger swipes |
 | Windows with PalmPad's own gestures | Not yet | Yes, on Windows Server 2025; not on Windows 10 itself |
-| macOS 15 and 26, Apple chips | **Not yet** | Yes |
+| macOS 15 and 26, Apple chips | Sumit used it on a Mac: the same. Version not noted | Yes |
 | macOS 15, Intel | Not yet | Yes. Swipes were also seen opening Mission Control and the app's windows, and the volume keys work |
 | Installers | Not yet | Yes, on all three systems, Intel Macs included |
 | Shorter swipes with three and four fingers | **Not yet** | The page's own output, given to libinput 1.31.1: 30 mm do what 50 mm did |
-| "3 fingers" button | Yes, by Sumit: works, but tapping it before each swipe is tiresome | Only against a pretend laptop, in a browser at phone size |
+| One to four fingers and taps with a resting palm, and swipes the phone interrupts | **Not yet** | In Chromium with real multi-touch, against a pretend laptop: 84 different hands |
 | Four-finger gestures, brightness and media keys | Not yet | Only their recognition |
 | iPhone | Not yet | No |
 
 ## Try next, with a real phone
 
-1. Swipe with three and four fingers: is 3 cm right? If not, change `SWIPE_GAIN` in
-   `contacts.js`. On a phone that takes screenshots with three fingers, also try them while
-   the palm rests on the screen.
-2. Linux: update, then use the keyboard and phone typing for a while.
-3. Windows 11 laptop: install, answer the network question with both boxes ticked, try
+1. Lay the palm down and leave it there: move, tap, scroll and swipe. If fingers are still
+   not recognised, find out whether the phone reports them at all: does a ring appear?
+2. Swipe with three and four fingers: is 3 cm right? If not, change `SWIPE_GAIN` in
+   `contacts.js`. Also try with the phone's own three-finger screenshot turned on and off.
+3. Linux: update, then use the keyboard and phone typing for a while.
+4. Windows 11 laptop: install, answer the network question with both boxes ticked, try
    scrolling, pinching and three-finger swipes.
-4. Mac: install, allow Terminal under Accessibility, try the same.
+5. Mac: install, allow Terminal under Accessibility, try the same.
 
 Write down what feels wrong, with the system and phone model, under "Known problems".
 
 ## Known problems
 
 - Sumit's phone sometimes takes a screenshot or splits the screen on three-finger swipes
-  (24 December 2026). The "3 fingers" button avoids it, but tapping it each time is
-  tiresome. No better way is known.
+  (24 December 2026). The laptop now does its part anyway if the fingers had begun to move,
+  but the phone still does its own. Only the phone's settings turn that off. The phone's
+  model isn't written down yet.
 
 Limits that are by design are in [product.md](product.md#known-limits).
 
@@ -73,3 +75,4 @@ Limits that are by design are in [product.md](product.md#known-limits).
 | 24 December 2026 | "3 fingers" button, because phones take three-finger swipes for screenshots |
 | 24 December 2026 | Four fingers counted as three for an hour. Sumit didn't want it, so it was removed |
 | 24 December 2026 | Three- and four-finger swipes need 3 cm instead of 5 |
+| 25 December 2026 | Sumit used it with Windows and a Mac and says it works well there. But with the palm down, fingers weren't recognised: a palm reaching over the rest now no longer counts as a finger. "3 fingers" button and hint removed |

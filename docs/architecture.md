@@ -14,7 +14,9 @@ text ──── typing.js ────────────┘    (--local)
 ```
 
 1. `contacts.js` decides which touches are fingers. The rest are palms and stay on the
-   phone.
+   phone. Near the rest it goes by what the hand does, see
+   [decision 18](decisions.md#18-the-hand-tells-what-is-palm-not-only-the-size-25-december-2026).
+   If the phone takes three fingers away in mid-swipe, it finishes the swipe.
 2. Every frame lists all fingers with their positions in 1/40 mm and the phone's time. A
    lost frame does no harm, because the next one is complete. With three or more fingers
    the positions run ahead of the fingers, so swipes can be shorter. The phone's screen
@@ -39,7 +41,7 @@ text ──── typing.js ────────────┘    (--local)
 | `platforms/base.py` | What a system has to provide: `Platform`, `Touchpad`, `KeyboardDevice` |
 | `platforms/linux`, `windows`, `macos` | One folder per system. `system.py` is the entrance |
 | `gestures/` | Our own gesture recognition, for systems that don't take fingers |
-| `web/` | The phone page. `app.js` screens and connection, `pad.js` touch surface, `contacts.js` palm filter, `keys.js` laptop keys, `typing.js` phone keyboard, `sticky.js` buttons that stay on after a tap, `link.js` connection, `systems.js` what differs per system, `sw.js` offline copy |
+| `web/` | The phone page. `app.js` screens and connection, `pad.js` touch surface, `contacts.js` palm filter, `keys.js` laptop keys, `typing.js` phone keyboard, `sticky.js` keys that stay down after a tap, `link.js` connection, `systems.js` what differs per system, `sw.js` offline copy |
 | `website/` (top level) | About page, installers, `build.sh` that puts the site together |
 
 ## Connecting

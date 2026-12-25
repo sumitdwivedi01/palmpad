@@ -122,7 +122,7 @@ Imitations of the kernel and of Windows catch logic errors, but only real system
 what a tap does. GitHub's machines are free for public repositories and have real Windows
 11 and macOS desktops, so every push performs gestures there. See [testing.md](testing.md).
 
-## 16. One finger can count as three
+## 16. One finger can count as three (withdrawn, see 19)
 
 Many Android phones take a screenshot when three fingers move down, and split the screen
 when they move up. The phone's system does that before any app is asked, so neither a web
@@ -179,3 +179,54 @@ changes the workspace at about 215, or earlier if the fingers are quick):
 In the last row the simple version got only 162: libinput takes a finger that speeds up by
 more than 7 mm within 12 ms for a fault and ignores that movement. That is why the gain is
 lower while the fingers speed up very quickly.
+
+## 18. The hand tells what is palm, not only the size (25 December 2026)
+
+Sumit found that with the palm down neither three fingers nor one were recognised, and that
+the hint "Your phone took that gesture" came anyway. A touch used to be a palm if it began in
+the rest or was large. But palms reach over the edge of the rest with a spot as small as a
+finger, and some phones don't tell sizes. That spot counted as a finger: one finger scrolled,
+two swiped, a tap did nothing.
+
+Replayed in Chromium with real multi-touch, with palms in the rest, over its edge, up to
+18 mm above it, spreading, rolling, landing late, and without sizes. Right were:
+
+| | One finger | Two | Three | Tap | Pinch and others |
+|---|---|---|---|---|---|
+| Before | 4 of 18 | 4 of 18 | 3 of 11 | 1 of 7 | 5 of 5 |
+| The same cases now | 18 | 18 | 11 | 7 | 5 |
+
+Up to 25 mm above the rest (`REACH_MM`) a small touch is now the palm if
+
+- it lay there for 200 ms when a finger landed at least 20 mm above it,
+- it lands at least 20 mm below a finger that is already moving, or
+- it lands together with the rest of the palm.
+
+If it then goes more than 6 mm while the palm stays, it was a finger after all. A thumb that
+lands together with the index finger is not affected, so pinching works while the palm rests.
+When an earlier touch turns out to be the palm, the laptop hears of that before the new
+finger. In one frame it would not be a tap.
+
+**Three or more side by side are fingers**, within 200 ms and 25 mm of the next, even if flat
+(13 mm) or if one lands up to 10 mm inside the rest. At least two must be above it, because a
+palm can touch in several places too.
+
+**Fingers survive a change of the screen's size.** The page lets go of everything then,
+because positions jump, for example when the phone shows its bars. It used to ignore those
+fingers until they lifted. Now they come back with their next movement, marked so that
+lifting them can't be a tap.
+
+## 19. No "3 fingers" button, no hint, and interrupted swipes are finished (25 December 2026)
+
+Sumit found the button useless and the hint annoying. Three fingers should simply work.
+
+After the phone takes the touches away, the page gets no more until every finger has lifted.
+If three or more fingers had moved 2 mm, their direction is known, so the page moves them on
+to 30 mm in at most 140 ms and lifts them. This bends the rule that the page only reports
+fingers. It is here and not on the laptop because only the phone's system causes it, and
+because then it needs no new laptop program. A new finger, leaving the page or losing the
+connection stops it at once, and it can't click, because the fingers have moved too far for a
+tap.
+
+What remains: a phone that takes the fingers the moment they land. Then there is no direction
+to go on, and only its settings help.

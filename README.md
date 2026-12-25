@@ -69,8 +69,9 @@ What your system asks the first time:
   that a firewall lets UDP port 47800 in (TCP with `--local`). Some guest networks keep
   devices apart; the phone's hotspot always works. Then try `palmpad --local`.
 - **Three-finger swipes take a screenshot or split the phone's screen** (Xiaomi, OnePlus,
-  Oppo, Realme, Vivo and others). Tap **3 fingers** at the top, then swipe with one finger.
-  You can also hold it with your thumb for several swipes.
+  Oppo, Realme, Vivo and others). Turn that gesture off in the phone's settings; searching
+  them for "three" or "screenshot" usually finds it. PalmPad finishes a swipe the phone
+  interrupts, but it can't stop the phone from reacting too.
 - **The palm triggers "swipe up for home".** Use Android's *app pinning* or three-button
   navigation.
 - **Windows ignores PalmPad in one program.** That program probably runs as administrator.

@@ -77,33 +77,155 @@ test("ids are reused only after the finger is gone", () => {
   assert.deepEqual(decode(c.encode(0, 0)).map((f) => f.id).sort(), [0, 1]);
 });
 
-test("one finger can stand for three that move like it", () => {
+const land = (c, touch) => (c.makeWay(touch, REST), c.down(touch, REST));
+const landing = (...touches) => {
   const c = new Contacts();
-  const middle = px(75);
-  assert.equal(c.down(at(1, px(5), px(90)), REST, middle), true);
+  for (const touch of touches) land(c, touch);
+  return c;
+};
+const sent = (c) => decode(c.encode(0, 0)).filter((f) => !f.cancelled).length;
+
+test("three flat fingers right above the rest are three fingers", () => {
+  const flat = (id) => at(id, id * px(16), REST - px(6), 13);
+  assert.equal(sent(landing(flat(1))), 0, "alone it could be the palm");
+  assert.equal(sent(landing(flat(1), flat(2), flat(3))), 3);
+});
+
+test("one of three fingers may land just inside the rest, in any order", () => {
+  const hand = [at(1, px(16), REST + px(4)), at(2, px(32), REST - px(6)), at(3, px(48), REST - px(3))];
+  for (const order of [[0, 1, 2], [1, 0, 2], [1, 2, 0]]) {
+    assert.equal(sent(landing(...order.map((i) => hand[i]))), 3, String(order));
+  }
+  assert.equal(sent(landing(hand[0], hand[1])), 1, "two are not enough to tell");
+});
+
+test("a palm that touches in several places doesn't become fingers", () => {
+  const palm = (id, mm, size) => at(id, id * px(18), REST + px(mm), size);
+  assert.equal(sent(landing(palm(1, 3, 10), palm(2, 5, 11), palm(3, 8, 9))), 0);
+  assert.equal(sent(landing(palm(1, 20, 25), palm(2, 25, 22), at(3, 100, 300), at(4, 180, 290))), 2);
+});
+
+test("a finger that lands later beside two others is not taken out of the palm", () => {
+  const late = at(1, px(16), REST + px(4), 8, 500);
+  assert.equal(sent(landing(at(2, px(32), REST - px(6)), at(3, px(48), REST - px(3)), late)), 2);
+});
+
+// A hand that lies in the rest since `time` 0 and reaches 15 mm over it with a small spot.
+const PALM = [at(8, px(20), REST + px(28), 26), at(9, px(45), REST + px(32), 22)];
+const SPOT = at(7, px(58), REST - px(15), 10);
+const finger = (id, time = 900, up = 45) => at(id, id * px(16), REST - px(up), 8, time);
+
+test("the spot of a palm over the rest is not a finger, in whatever order it lands", () => {
+  for (const hand of [[...PALM, SPOT], [SPOT, ...PALM]]) {
+    const c = landing(...hand);
+    assert.equal(sent(c), 0);
+    for (const count of [1, 2, 3]) {
+      land(c, finger(count));
+      assert.equal(sent(c), count);
+    }
+  }
+});
+
+test("without a palm in the rest, the finger above shows that a still spot is one", () => {
+  const c = landing(SPOT);
+  assert.equal(sent(c), 1);
+  assert.equal(c.makeWay(finger(1), REST), true);
+  assert.deepEqual(decode(c.encode(0, 0)).map((f) => f.cancelled), [true], "gone before the finger comes");
+  c.down(finger(1), REST);
+  assert.deepEqual(decode(c.encode(0, 0)).map((f) => f.cancelled), [false]);
+});
+
+test("a spot that lands under a moving finger is the palm", () => {
+  const c = landing(finger(1));
+  c.move({ ...finger(1, 950), x: px(26) }, REST);
+  land(c, { ...SPOT, time: 1000 });
+  assert.equal(sent(c), 1);
+});
+
+test("what leaves a resting palm behind is a finger after all, but never a tap", () => {
+  const c = landing(...PALM, SPOT);
+  for (const up of [16, 18, 20]) c.move({ ...SPOT, y: REST - px(up) }, REST);
+  assert.equal(sent(c), 0, "rolling");
+  c.move({ ...SPOT, y: REST - px(23) }, REST);
+  assert.equal(sent(c), 1);
+  c.up(SPOT);
+  assert.deepEqual(decode(c.encode(0, 0)).map((f) => f.cancelled), [true]);
+});
+
+test("a hand that slides as a whole stays a palm", () => {
+  const c = landing(...PALM, SPOT);
+  for (const touch of [...PALM, SPOT]) c.move({ ...touch, y: touch.y - px(12) }, REST);
+  c.move({ ...SPOT, y: SPOT.y - px(13) }, REST);
+  assert.equal(sent(c), 0);
+});
+
+test("a thumb that lands with the index finger can pinch while the palm rests", () => {
+  const c = landing(...PALM);
+  land(c, at(1, px(20), REST - px(12), 10, 900));
+  land(c, finger(2, 920));
+  assert.equal(sent(c), 2);
+});
+
+test("two flat fingers by the rest scroll once they move", () => {
+  const flat = [1, 2].map((id) => at(id, id * px(16), REST - px(6), 13, 900));
+  const c = landing(...PALM, ...flat);
+  for (const up of [10, 14]) for (const touch of flat) c.move({ ...touch, y: REST - px(up) }, REST);
+  assert.equal(sent(c), 2);
+});
+
+test("a finger that was let go of comes back when it moves", () => {
+  const c = landing(...PALM, finger(1));
+  c.cancelAll();
+  assert.equal(sent(c), 0);
+  c.move(PALM[0], REST);
+  assert.equal(sent(c), 0, "the palm stays a palm");
+  c.move(finger(1, 950), REST);
+  assert.equal(sent(c), 1);
+  c.up(finger(1, 960));
+  assert.deepEqual(decode(c.encode(0, 0)).map((f) => f.cancelled), [true], "no tap");
+});
+
+test("a fourth finger that is lower but not by the rest counts", () => {
+  const hand = [1, 2, 3].map((id) => at(id, id * px(16), REST - px(50)));
+  assert.equal(sent(landing(...hand, at(4, px(62), REST - px(30)))), 4);
+});
+
+// Three fingers that go `mm` to the right and then are all taken away by the phone.
+function takenAfter(mm, ids = [1, 2, 3]) {
+  const c = landing(...ids.map((id) => at(id, id * px(16), 300)));
   const start = decode(c.encode(0, 0));
-  c.move(at(1, px(25), px(60)), REST);
-  const end = decode(c.encode(0, 0));
-  assert.equal(new Set(start.map((f) => f.id)).size, 3);
-  assert.deepEqual(end.map((f) => f.id), start.map((f) => f.id));
-  assert.deepEqual(start.map((f) => [f.x / 40, f.y / 40]), [[63, 75], [75, 75], [87, 75]]);
-  assert.deepEqual(end.map((f, i) => [f.x - start[i].x, f.y - start[i].y]), Array(3).fill([800, -1200]));
-  c.up(at(1, px(25), px(60)));
-  assert.equal(decode(c.encode(0, 0)).length, 0);
+  for (const id of ids) c.move(at(id, id * px(16) + px(mm), 300, 8, 50), REST);
+  for (const id of ids) c.cancel(id);
+  return { c, start };
+}
+
+test("a swipe the phone interrupts is finished, and then the fingers lift", () => {
+  const { c, start } = takenAfter(5);
+  assert.equal(c.resumeSwipe(), true);
+  let last = [];
+  let time = 50;
+  while (c.carryOn((time += 8))) last = decode(c.encode(time, 0));
+  assert.ok(time > 120 && time < 250, `${time} ms`);
+  assert.equal(last.length, 3);
+  for (const [i, finger] of last.entries()) {
+    const went = (finger.x - start[i].x) / 40;
+    assert.ok(went > 40 && went < 52, `${went} mm`);
+    assert.equal(finger.y, start[i].y);
+  }
+  assert.deepEqual(decode(c.encode(time, 0)), [], "lifted, not cancelled");
 });
 
-test("all three are cancelled together, so nothing is clicked", () => {
-  const c = new Contacts();
-  c.down(at(1, 100, 100), REST, 400);
-  c.cancel(1);
-  assert.deepEqual(decode(c.encode(0, 0)).map((f) => f.cancelled), [true, true, true]);
+test("what was no swipe yet is dropped without a click", () => {
+  for (const { c } of [takenAfter(0), takenAfter(1), takenAfter(10, [1, 2])]) {
+    assert.equal(c.resumeSwipe(), false);
+    assert.ok(decode(c.encode(0, 0)).every((f) => f.cancelled));
+  }
 });
 
-test("the three never share an id with other fingers", () => {
-  const c = new Contacts();
-  c.down(at(1, 100, 100), REST, 400);
-  for (const id of [2, 3, 4, 5]) c.down(at(id, 100, 100), REST);
-  assert.equal(new Set(decode(c.encode(0, 0)).map((f) => f.id)).size, 7);
+test("a swipe isn't finished while a finger is still there", () => {
+  const { c } = takenAfter(10, [1, 2, 3]);
+  c.down(at(4, 200, 200), REST);
+  assert.equal(c.resumeSwipe(), false);
 });
 
 test("three fingers are three, and four are four", () => {
@@ -116,10 +238,10 @@ test("three fingers are three, and four are four", () => {
 
 // How far each finger went for the laptop, in mm, when all move `mm` to the right,
 // 1 mm every `ms`.
-function carried(count, mm, { trioAt = null, ms = 8 } = {}) {
+function carried(count, mm, ms = 8) {
   const c = new Contacts();
   const ids = Array.from({ length: count }, (_, i) => i + 1);
-  for (const id of ids) c.down(at(id, id * 60, 300), REST, trioAt);
+  for (const id of ids) c.down(at(id, id * 60, 300), REST);
   const start = decode(c.encode(0, 0));
   for (let done = 1; done <= mm; done += 1) {
     for (const id of ids) c.move(at(id, id * 60 + px(done), 300, 8, done * ms), REST);
@@ -127,17 +249,16 @@ function carried(count, mm, { trioAt = null, ms = 8 } = {}) {
   return decode(c.encode(0, 0)).map((f, i) => Math.round((f.x - start[i].x) / 40));
 }
 
-test("swipes go further than the fingers, with three, four and the button", () => {
+test("swipes go further than the fingers, with three and with four", () => {
   // The first 2 mm could still be a tap.
   const far = Math.round(2 + 28 * SWIPE_GAIN);
   assert.deepEqual(carried(3, 30), Array(3).fill(far));
   assert.deepEqual(carried(4, 30), Array(4).fill(far));
-  assert.deepEqual(carried(1, 30, { trioAt: 400 }), Array(3).fill(far));
 });
 
 test("a very quick swipe gains less, because Linux ignores sudden jumps", () => {
-  const [slow] = carried(3, 30, { ms: 4 });
-  const [quick] = carried(3, 30, { ms: 1.5 });
+  const [slow] = carried(3, 30, 4);
+  const [quick] = carried(3, 30, 1.5);
   assert.equal(slow, Math.round(2 + 28 * SWIPE_GAIN));
   assert.ok(quick > 40 && quick < slow, `${quick} mm`);
 });

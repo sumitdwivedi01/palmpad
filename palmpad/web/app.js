@@ -5,7 +5,6 @@ import { MM_PER_PX, SWIPE_GAIN } from "./contacts.js";
 import { TYPING_KEYS, buildKeys } from "./keys.js";
 import { openLink, parsePairing } from "./link.js";
 import { createPad } from "./pad.js";
-import { Sticky } from "./sticky.js";
 import { system } from "./systems.js";
 import { mirrorTyping } from "./typing.js";
 
@@ -13,7 +12,6 @@ const VERSION = 2; // also in protocol.py
 const PING_MS = 1000;
 const LOST_AFTER_MS = 4000;
 const BACK_TWICE_MS = 2000;
-const TAKEN_MS = 5000;
 const LARGEST_MM = 700; // that the laptop accepts, see SIZE_LIMITS_MM in laptop.py
 
 const $ = (id) => document.getElementById(id);
@@ -301,33 +299,12 @@ const sendKey = (code, down) => liveLink()?.send(JSON.stringify({ t: "key", k: c
 const sendText = (text, backspaces) =>
   liveLink()?.send(JSON.stringify({ t: "text", s: text, b: backspaces }));
 
-// Many phones take a screenshot or split the screen when three fingers move together,
-// and no web page can stop that. With this button one finger is enough.
-const three = new Sticky((on) => {
-  $("three").classList.toggle("on", on);
-  $("three").setAttribute("aria-pressed", on);
-});
-$("three").addEventListener("pointerdown", (event) => {
-  vibrate(8);
-  three.down(event.pointerId);
-});
-for (const type of ["pointerup", "pointercancel"]) {
-  $("three").addEventListener(type, (event) => three.up(event.pointerId));
-}
-// Keeps the phone's keyboard open.
-for (const type of ["touchstart", "mousedown"]) {
-  $("three").addEventListener(type, (event) => event.preventDefault(), { passive: false });
-}
-
 const typing = mirrorTyping($("typed"), sendText);
 const pad = createPad($("stage"), $("dots"), {
   link: liveLink,
   settings,
   palm: () => (screenName === "touchpad" ? settings.palm / 100 : 0),
   origin: marginMm,
-  three,
-  middle: () => longestSide() / 2,
-  onTaken: () => showHint("Your phone took that gesture. Tap “3 fingers”, then swipe with one.", TAKEN_MS),
   // A click can move the laptop's cursor, so older text can't be corrected now.
   onTap: typing.reset,
   vibrate,

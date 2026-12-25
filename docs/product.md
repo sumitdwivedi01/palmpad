@@ -18,7 +18,8 @@ doing small tasks. Not for games or precise drawing.
 ## What makes it different
 
 1. **Palm rest.** The bottom of the screen ignores touches, so the hand can lie on the
-   phone. The size is adjustable, from off to half of the screen.
+   phone. The size is adjustable, from off to half of the screen. A palm that reaches a
+   little over the edge doesn't count as a finger.
 2. **A real touchpad.** The laptop gets fingers, not mouse movements, wherever the system
    allows it. Gestures and settings are the ones the user already knows.
 3. **Nothing to install on the phone.** Scan a code, and it opens in the browser. It can
@@ -29,7 +30,7 @@ doing small tasks. Not for games or precise drawing.
 
 | Area | What it does |
 |---|---|
-| Touchpad | Move, tap, double tap, two-finger tap for right click, tap-and-slide or hold-and-slide to drag, scroll with glide, pinch to zoom, three- and four-finger swipes, or one finger after tapping "3 fingers". Swipes need 3 cm where a touchpad needs 5 |
+| Touchpad | Move, tap, double tap, two-finger tap for right click, tap-and-slide or hold-and-slide to drag, scroll with glide, pinch to zoom, three- and four-finger swipes, with the palm resting. Swipes need 3 cm where a touchpad needs 5 |
 | Keyboard | Laptop keys with a touchpad above them. Ctrl, Alt, Shift (and Cmd on a Mac) stay down after a tap until the next key. Symbols, F keys, volume, brightness and media keys |
 | Phone typing | The phone's own keyboard with autocorrect, voice and any language, including emoji |
 | Settings | Palm rest size, pointer speed, vibration, hold to drag |
@@ -62,8 +63,9 @@ What three- and four-finger gestures do:
   PalmPad assumes the first. X11, Windows and macOS are not affected.
 - **iPhone:** untested. Safari follows five touches at most, including the palm.
 - **Phones with their own three-finger gestures** (Xiaomi, OnePlus, Oppo, Realme, Vivo
-  and others) take a screenshot or split the screen. No web page can turn that off, so the
-  "3 fingers" button lets one finger count as three.
+  and others) take a screenshot or split the screen. No web page can turn that off, only
+  the phone's settings. If the phone interrupts a swipe that has begun, PalmPad finishes it.
+  If the phone takes the fingers before they have moved 2 mm, nothing happens.
 
 ## Decided against
 
