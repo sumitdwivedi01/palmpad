@@ -77,6 +77,8 @@ What your system asks the first time:
   navigation.
 - **Windows ignores PalmPad in one program.** That program probably runs as administrator.
 - **Linux: "No permission to use /dev/uinput".** See below.
+- **The phone says "Disconnected".** Somebody tapped **Disconnect** in the menu. It stays that
+  way until you tap **Connect again** or scan the code.
 - **iPhone:** untested. Safari follows five touches at most, and the palm uses some.
   *Share, Add to Home Screen* gives a full screen.
 

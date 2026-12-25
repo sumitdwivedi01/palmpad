@@ -261,3 +261,33 @@ app.
 
 No picture is stored or sent. The camera goes off when a code is found, when the window is
 closed and when the app is left.
+
+## 21. The menu says which laptop is connected, and can disconnect (25 December 2026)
+
+After scanning, the menu still offered "Scan code", and a small "6 ms" was the only sign of a
+connection. To Sumit it looked as if nothing was connected. Now the menu begins with
+"Connected to", the laptop's name and "Disconnect", and the button for scanning is called
+"Connect to another laptop" there.
+
+**Disconnected on purpose means disconnected.** The page remembers it, because Android reloads
+pages in the background whenever it likes, and a phone in a pocket must not take over the
+laptop again. Only "Connect again", scanning, or opening the link from a code ends it. A
+reloaded or restored tab still has the old link in its address, so that doesn't count.
+
+Disconnecting closes the connection. The laptop does what it always did when a phone leaves:
+it lets go of everything at once and removes its virtual devices after 10 seconds. No new
+message was needed, so older laptop programs work too. The pairing stays; `palmpad --new-key`
+is still the way to lock a phone out.
+
+## 22. No Android app for the three-finger problem (25 December 2026)
+
+A real finger lying on the palm rest keeps the phone's own three-finger gesture quiet, so
+Sumit asked whether an app could fake one, the way auto clickers do. It can't: Android cancels
+a fake gesture as soon as a real touch arrives, and the other way round (`dispatchGesture`,
+`MotionEventInjector.java`). Only a rooted phone could add a finger to the real touchscreen.
+
+An app could do something else. From Android 14 on, an accessibility service can receive all
+touches before the rest of the system (`setMotionEventSources`). Not tried on a phone. It
+needs a permission with a frightening warning, makes the rest of the phone deaf while it is
+on, and doesn't exist on iPhones. Sumit decided to stay with the web page: nothing to install
+is worth more. The phone's settings can turn its gesture off.

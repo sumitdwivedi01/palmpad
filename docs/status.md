@@ -24,14 +24,15 @@ the laptop program.
 | Installers | Not yet | Yes, on all three systems, Intel Macs included |
 | Shorter swipes with three and four fingers | **Not yet** | The page's own output, given to libinput 1.31.1: 30 mm do what 50 mm did |
 | One to four fingers and taps with a resting palm, and swipes the phone interrupts | Sumit tried the live page on 25 December 2026 with the palm down: works. Nothing said about interrupted swipes or four fingers | In Chromium with real multi-touch, against a pretend laptop: 84 different hands |
-| Scanning the code inside PalmPad | **Not yet**, and Android's own code reader can only be tested on a phone | In Chromium with a filmed terminal as camera and another reader: dark, light and tilted codes, changing laptops, wrong and fake codes, no permission, closing, laptops |
+| Scanning the code inside PalmPad | Yes, by Sumit, on the live page, 25 December 2026. Tablets and light terminals not yet | In Chromium with a filmed terminal as camera and another reader: dark, light and tilted codes, changing laptops, wrong and fake codes, no permission, closing, laptops |
+| Disconnecting, staying disconnected, connecting again | **Not yet** | In Chromium against a pretend laptop, with reloads, new links and a finger still down |
 | Four-finger gestures, brightness and media keys | Not yet | Only their recognition |
 | iPhone | Not yet | No |
 
 ## Try next, with a real phone
 
-1. Tap "Scan code" in the menu and scan the laptop's code, with a dark and with a light
-   terminal. Then on a tablet, and on a laptop, which should say to use a phone.
+1. Disconnect, lock the phone for a while and open PalmPad again: still disconnected? Then
+   connect again. Scan a code on a light terminal, and with a tablet.
 2. Swipe with three and four fingers: is 3 cm right? If not, change `SWIPE_GAIN` in
    `contacts.js`. Also try with the phone's own three-finger screenshot turned on and off.
 3. Linux: update, then use the keyboard and phone typing for a while.
@@ -81,3 +82,4 @@ Limits that are by design are in [product.md](product.md#known-limits).
 | 24 December 2026 | Three- and four-finger swipes need 3 cm instead of 5 |
 | 25 December 2026 | Sumit used it with Windows and a Mac and says it works well there. But with the palm down, fingers weren't recognised: a palm reaching over the rest now no longer counts as a finger. "3 fingers" button and hint removed |
 | 25 December 2026 | "Scan code" inside PalmPad, with a message on laptops |
+| 25 December 2026 | The menu names the connected laptop and has "Disconnect" |

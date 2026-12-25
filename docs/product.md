@@ -34,7 +34,7 @@ doing small tasks. Not for games or precise drawing.
 | Keyboard | Laptop keys with a touchpad above them. Ctrl, Alt, Shift (and Cmd on a Mac) stay down after a tap until the next key. Symbols, F keys, volume, brightness and media keys |
 | Phone typing | The phone's own keyboard with autocorrect, voice and any language, including emoji |
 | Settings | Palm rest size, pointer speed, vibration, hold to drag |
-| Connecting | QR code once, with the phone's camera app or with "Scan code" inside PalmPad, then it reconnects by itself. Works on the phone's hotspot, with no internet once the page is saved |
+| Connecting | QR code once, with the phone's camera app or with "Scan code" inside PalmPad, then it reconnects by itself, until somebody taps Disconnect. The menu names the laptop. Works on the phone's hotspot, with no internet once the page is saved |
 | Systems | Windows 10 and 11, macOS, Linux with any desktop. Detected automatically, nothing to choose |
 
 What three- and four-finger gestures do:

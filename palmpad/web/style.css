@@ -82,8 +82,9 @@ input:focus-visible {
   display: flex;
 }
 
-[data-screen="menu"] #back {
-  visibility: hidden;
+/* The menu says it in full */
+[data-screen="menu"] #bar {
+  display: none;
 }
 
 [data-screen="keyboard"] #palm,
@@ -143,7 +144,7 @@ input:focus-visible {
   width: 100%;
   max-width: 460px;
   margin: 0 auto;
-  padding: 0 20px 12px;
+  padding: 16px 20px 12px;
   overflow-y: auto;
 }
 
@@ -153,6 +154,58 @@ input:focus-visible {
   font-size: 30px;
   font-weight: 650;
   letter-spacing: -0.02em;
+}
+
+#laptop {
+  --state: var(--muted);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 62px;
+  padding: 8px 8px 8px 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+#laptop[data-state="ready"] {
+  --state: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 45%, var(--line));
+}
+
+#laptop::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--state);
+}
+
+#laptop p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+/* Some laptops come with very long names */
+#laptop b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+#disconnect {
+  padding: 10px 14px;
 }
 
 #menu nav {
@@ -221,7 +274,6 @@ input:focus-visible {
   justify-content: center;
   gap: 10px;
   min-height: 50px;
-  border-color: var(--accent);
 }
 
 #menu .scan svg {
@@ -393,10 +445,14 @@ input:focus-visible {
 
   #menu {
     max-width: none;
+    gap: 14px;
+  }
+
+  #laptop {
+    margin-top: auto;
   }
 
   #menu nav {
-    margin-top: auto;
     grid-template-columns: repeat(3, 1fr);
   }
 
@@ -495,8 +551,9 @@ input:focus-visible {
   font-weight: 600;
 }
 
-/* Next to the button for scanning, the other one stays in the background */
-#cover-scan:not([hidden]) + #cover-action {
+/* The less likely one of two */
+#cover button.other {
+  order: 1;
   margin-top: 0;
   border-color: var(--line);
   background: none;

@@ -30,6 +30,10 @@
 
     <main id="menu">
       <h1>PalmPad</h1>
+      <section id="laptop" data-state="offline" aria-label="Connection">
+        <p role="status"><span id="laptop-state">Not connected to</span> <b id="laptop-name"></b></p>
+        <button id="disconnect" type="button" hidden>Disconnect</button>
+      </section>
       <nav aria-label="Choose what to use">
         <button type="button" data-open="touchpad">
           <svg viewBox="0 0 36 60" aria-hidden="true">
@@ -61,7 +65,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10" />
         </svg>
-        Scan code
+        Connect to another laptop
       </button>
       <footer>
         <button id="install" type="button" hidden>Install app</button>

@@ -87,6 +87,7 @@ function remember(scanned) {
 }
 
 let pairing = loadPairing();
+const laptopName = () => pairing?.name || store.get("palmpad-name") || "your laptop";
 
 // Without reloading the page, which would leave full screen.
 function pairWith({ pairing: scanned, hash }) {
@@ -94,16 +95,8 @@ function pairWith({ pairing: scanned, hash }) {
   pairing = remember(scanned);
   // After a reload the code in the page's address would win over the remembered one.
   if (location.hash) history.replaceState(history.state, "", hash);
-  pad.letGo();
-  keys.releaseAll();
-  const old = link;
-  link = null;
-  ready = false;
-  retryDelay = 300;
-  old?.close();
-  setStatus("connecting", "Connecting");
-  showCover("Connecting to your laptop", "This only takes a moment.");
-  connect();
+  hangUp();
+  connectNow();
 }
 
 // -------------------------------------------------------------- connection
@@ -136,21 +129,24 @@ function connect() {
       "Scan the code on your laptop",
       "Start PalmPad on the laptop. It shows a QR code for your phone or tablet to scan.",
       ["What is PalmPad?", () => (location.href = "https://palmpad.vercel.app/")],
-      true,
+      "main",
     );
     return;
   }
   let farewell = null;
+  // Each of these may still come from a link that has been given up.
   const current = openLink(pairing, {
     onopen() {
+      if (link !== current) return;
       lastHeard = performance.now();
       current.send(JSON.stringify({ t: "hello", v: VERSION, key: pairing.key, ...size() }));
     },
     onmessage(text) {
+      if (link !== current) return;
       lastHeard = performance.now();
       const message = JSON.parse(text);
       if (message.t === "ready") onReady(message);
-      else if (message.t === "pong") setStatus("ready", `${Math.round(lastHeard - message.c)} ms`);
+      else if (message.t === "pong") setStatus("ready", `Connected · ${Math.round(lastHeard - message.c)} ms`);
       else if (message.t === "bye") farewell = message.why;
     },
     onclose() {
@@ -160,8 +156,9 @@ function connect() {
   link = current;
 }
 
-function onReady({ os }) {
+function onReady({ os, name }) {
   ready = true;
+  if (name) store.set("palmpad-name", name);
   retryDelay = 300;
   store.set("palmpad-system", os);
   showSystem(os);
@@ -179,8 +176,41 @@ function showSystem(name) {
   $("many-fingers").textContent = manyFingers;
 }
 
+function connectNow() {
+  store.set("palmpad-paused", false);
+  retryDelay = 300;
+  setStatus("connecting", "Connecting");
+  showCover(`Connecting to ${laptopName()}`, "This only takes a moment.");
+  connect();
+}
+
+function hangUp() {
+  pad.letGo();
+  keys.releaseAll();
+  clearTimeout(retryTimer);
+  const old = link;
+  link = null;
+  ready = false;
+  old?.close();
+}
+
+// Lasts until somebody wants to connect again. The phone may reload the page at any time,
+// and must not take over the laptop on its own then.
+function disconnect() {
+  vibrate(8);
+  store.set("palmpad-paused", true);
+  hangUp();
+  awake?.release();
+  showPaused();
+}
+
+function showPaused() {
+  setStatus("offline", "Disconnected");
+  showCover("Disconnected", `You no longer control ${laptopName()} from here.`, ["Connect again", connectNow], "other");
+}
+
 const FAREWELLS = {
-  key: ["This phone isn't paired", "Scan the QR code shown on your laptop to pair it.", null, true],
+  key: ["This phone isn't paired", "Scan the QR code shown on your laptop to pair it.", null, "main"],
   version: ["PalmPad needs an update", "Update PalmPad on your laptop, then reload this page.", ["Reload", () => location.reload()]],
   replaced: ["Another phone took over", "Only one phone can control the laptop at a time.", ["Use this phone", connect]],
   touchpad: ["The laptop refused", "PalmPad couldn't create its touchpad. The laptop's terminal says why.", ["Try again", connect]],
@@ -195,7 +225,7 @@ function onLost(why) {
     showCover(...FAREWELLS[why]);
     return;
   }
-  showCover("Looking for your laptop", "Check that PalmPad is running and that both are on the same Wi-Fi or hotspot. On a new network, scan the code again.", null, true);
+  showCover("Looking for your laptop", "Check that PalmPad is running and that both are on the same Wi-Fi or hotspot. On a new network, scan the code again.", null, "main");
   retryTimer = setTimeout(connect, retryDelay);
   retryDelay = Math.min(retryDelay * 1.6, 3000);
 }
@@ -206,16 +236,26 @@ setInterval(() => {
   else link.send(JSON.stringify({ t: "ping", c: performance.now() }));
 }, PING_MS);
 
+const STATES = { ready: "Connected to", connecting: "Connecting to", offline: "Not connected to" };
+
 function setStatus(state, text) {
   $("status").dataset.state = state;
   $("status").textContent = text;
+  if ($("laptop").dataset.state === state) return;
+  $("laptop").dataset.state = state;
+  $("laptop-state").textContent = STATES[state];
+  $("laptop-name").textContent = laptopName();
+  $("disconnect").hidden = state !== "ready";
 }
 
-function showCover(title, text, action, canScan = false) {
+// `scan` shows the button for scanning, as the "main" one or the "other".
+function showCover(title, text, action, scan) {
   $("cover-title").textContent = title;
   $("cover-text").textContent = text;
-  $("cover-scan").hidden = !canScan;
+  $("cover-scan").hidden = !scan;
+  $("cover-scan").classList.toggle("other", scan === "other");
   $("cover-action").hidden = !action;
+  $("cover-action").classList.toggle("other", scan === "main");
   if (action) [$("cover-action").textContent, $("cover-action").onclick] = action;
   $("cover").hidden = false;
 }
@@ -290,9 +330,12 @@ async function setFullScreen(on) {
   }
 }
 
+let awake = null; // lets the screen go dark again when released
+
 async function keepAwake() {
+  if (awake && !awake.released) return;
   try {
-    await navigator.wakeLock?.request("screen");
+    awake = await navigator.wakeLock?.request("screen");
   } catch {
     // Low battery mode can refuse this. Touching the screen keeps it on anyway.
   }
@@ -354,6 +397,7 @@ const scanner = createScanner(
   },
   pairWith,
 );
+$("disconnect").addEventListener("click", disconnect);
 for (const button of document.querySelectorAll(".scan")) {
   button.addEventListener("click", scanner.open);
 }
@@ -380,7 +424,19 @@ $("install").addEventListener("click", async () => {
 });
 
 // Scanning a new code while the page is open only changes the part after "#".
-window.addEventListener("hashchange", () => location.reload());
+window.addEventListener("hashchange", () => {
+  store.set("palmpad-paused", false);
+  location.reload();
+});
 
 applySettings();
-connect();
+// Opening the link from a code is a wish to connect. Coming back to a page that still has it
+// in its address is not.
+const [{ type: arrival } = {}] = performance.getEntriesByType("navigation");
+const scannedNow = parsePairing(location.hash) && arrival === "navigate" && !document.wasDiscarded;
+if (pairing && store.get("palmpad-paused") && !scannedNow) showPaused();
+else {
+  store.set("palmpad-paused", false);
+  setStatus("connecting", "Connecting");
+  connect();
+}
