@@ -12,6 +12,7 @@ import { mirrorTyping } from "./typing.js";
 const VERSION = 2; // also in protocol.py
 const PING_MS = 1000;
 const LOST_AFTER_MS = 4000;
+const HELP_AFTER_MS = 5000; // most gaps are over by then, and need no advice
 const BACK_TWICE_MS = 2000;
 const LARGEST_MM = 700; // that the laptop accepts, see SIZE_LIMITS_MM in laptop.py
 
@@ -104,7 +105,8 @@ function pairWith({ pairing: scanned, hash }) {
 let link = null;
 let ready = false;
 let retryDelay = 300;
-let retryTimer = 0;
+let retryTimer = 0; // running only between two attempts
+let helpTimer = 0;
 let lastHeard = 0;
 
 // The virtual touchpad only has to be large enough for every screen layout.
@@ -122,15 +124,16 @@ function size() {
 }
 
 function connect() {
-  clearTimeout(retryTimer);
+  stopRetrying();
   if (!pairing) {
+    clearTimeout(helpTimer);
     setStatus("offline", "Not paired");
-    showCover(
-      "Scan the code on your laptop",
-      "Start PalmPad on the laptop. It shows a QR code for your phone or tablet to scan.",
-      ["What is PalmPad?", () => (location.href = "https://palmpad.vercel.app/")],
-      "main",
-    );
+    showCover({
+      title: "Scan the code on your laptop",
+      text: "Start PalmPad on the laptop. It shows a QR code for your phone or tablet to scan.",
+      action: ["What is PalmPad?", () => (location.href = "https://palmpad.vercel.app/")],
+      scan: "main",
+    });
     return;
   }
   let farewell = null;
@@ -158,6 +161,7 @@ function connect() {
 
 function onReady({ os, name }) {
   ready = true;
+  clearTimeout(helpTimer);
   if (name) store.set("palmpad-name", name);
   retryDelay = 300;
   store.set("palmpad-system", os);
@@ -167,6 +171,7 @@ function onReady({ os, name }) {
   // An installed app is already full screen, so it can go straight back to work.
   if (firstConnection && isInstalled()) show(store.get("palmpad-screen") ?? "menu");
   firstConnection = false;
+  if (screenName !== "menu") keepAwake();
 }
 let firstConnection = true;
 
@@ -177,17 +182,47 @@ function showSystem(name) {
 }
 
 function connectNow() {
+  showCover({ title: `Connecting to ${laptopName()}`, text: "This only takes a moment." });
+  startLooking("Connecting");
+  connect();
+}
+
+function startLooking(status) {
   store.set("palmpad-paused", false);
   retryDelay = 300;
-  setStatus("connecting", "Connecting");
-  showCover(`Connecting to ${laptopName()}`, "This only takes a moment.");
-  connect();
+  setStatus("connecting", status);
+  clearTimeout(helpTimer);
+  helpTimer = setTimeout(showHelp, HELP_AFTER_MS);
+}
+
+function stopRetrying() {
+  clearTimeout(retryTimer);
+  retryTimer = 0;
+}
+
+// When there is reason to hope: the phone wakes up, or is back on a network.
+function lookNow() {
+  if (ready && performance.now() - lastHeard > LOST_AFTER_MS) link.close();
+  else if (retryTimer) connect();
+}
+
+// The laptop isn't coming back by itself. It is still tried, but the screen may go dark.
+function showHelp() {
+  letScreenSleep();
+  setStatus("offline", "Not connected");
+  showCover({
+    title: `Can't find ${laptopName()}`,
+    help: true,
+    action: ["Stop looking", () => pause("Not connected", `PalmPad stopped looking for ${laptopName()}.`)],
+    scan: "other",
+  });
 }
 
 function hangUp() {
   pad.letGo();
   keys.releaseAll();
-  clearTimeout(retryTimer);
+  stopRetrying();
+  clearTimeout(helpTimer);
   const old = link;
   link = null;
   ready = false;
@@ -196,36 +231,59 @@ function hangUp() {
 
 // Lasts until somebody wants to connect again. The phone may reload the page at any time,
 // and must not take over the laptop on its own then.
-function disconnect() {
+function pause(title, text) {
   vibrate(8);
   store.set("palmpad-paused", true);
   hangUp();
-  awake?.release();
-  showPaused();
+  letScreenSleep();
+  showPaused(title, text);
 }
 
-function showPaused() {
-  setStatus("offline", "Disconnected");
-  showCover("Disconnected", `You no longer control ${laptopName()} from here.`, ["Connect again", connectNow], "other");
+function showPaused(title = "Disconnected", text = `You no longer control ${laptopName()} from here.`) {
+  setStatus("offline", title);
+  showCover({ title, text, action: ["Connect again", connectNow], scan: "other" });
 }
 
 const FAREWELLS = {
-  key: ["This phone isn't paired", "Scan the QR code shown on your laptop to pair it.", null, "main"],
-  version: ["PalmPad needs an update", "Update PalmPad on your laptop, then reload this page.", ["Reload", () => location.reload()]],
-  replaced: ["Another phone took over", "Only one phone can control the laptop at a time.", ["Use this phone", connect]],
-  touchpad: ["The laptop refused", "PalmPad couldn't create its touchpad. The laptop's terminal says why.", ["Try again", connect]],
+  key: {
+    title: "This phone isn't paired",
+    text: "Scan the QR code shown on your laptop to pair it.",
+    scan: "main",
+  },
+  version: {
+    title: "PalmPad needs an update",
+    text: "Update PalmPad on your laptop, then reload this page.",
+    action: ["Reload", () => location.reload()],
+  },
+  replaced: {
+    title: "Another phone took over",
+    text: "Only one phone can control the laptop at a time.",
+    action: ["Use this phone", connectNow],
+  },
+  touchpad: {
+    title: "The laptop refused",
+    text: "PalmPad couldn't create its touchpad. The laptop's terminal says why.",
+    action: ["Try again", connectNow],
+  },
 };
 
 function onLost(why) {
+  const wasReady = ready;
   ready = false;
+  link = null;
   pad.letGo();
   keys.releaseAll();
-  setStatus("offline", "Not connected");
   if (FAREWELLS[why]) {
-    showCover(...FAREWELLS[why]);
+    clearTimeout(helpTimer);
+    letScreenSleep();
+    setStatus("offline", "Not connected");
+    showCover(FAREWELLS[why]);
     return;
   }
-  showCover("Looking for your laptop", "Check that PalmPad is running and that both are on the same Wi-Fi or hotspot. On a new network, scan the code again.", null, "main");
+  if (wasReady) {
+    startLooking("Reconnecting");
+    showCover({ title: `Reconnecting to ${laptopName()}`, calm: true });
+  }
   retryTimer = setTimeout(connect, retryDelay);
   retryDelay = Math.min(retryDelay * 1.6, 3000);
 }
@@ -248,14 +306,18 @@ function setStatus(state, text) {
   $("disconnect").hidden = state !== "ready";
 }
 
-// `scan` shows the button for scanning, as the "main" one or the "other".
-function showCover(title, text, action, scan) {
+// `scan` shows the button for scanning, as the "main" one or the "other". With `help` the
+// cover says what to do on the laptop. A `calm` one lets the screen below shine through.
+function showCover({ title, text = "", action, scan, help = false, calm = false }) {
+  $("cover").classList.toggle("calm", calm);
   $("cover-title").textContent = title;
   $("cover-text").textContent = text;
+  $("cover-text").hidden = !text;
+  $("cover-help").hidden = !help;
   $("cover-scan").hidden = !scan;
   $("cover-scan").classList.toggle("other", scan === "other");
   $("cover-action").hidden = !action;
-  $("cover-action").classList.toggle("other", scan === "main");
+  $("cover-action").classList.toggle("other", scan === "main" || help);
   if (action) [$("cover-action").textContent, $("cover-action").onclick] = action;
   $("cover").hidden = false;
 }
@@ -332,6 +394,10 @@ async function setFullScreen(on) {
 
 let awake = null; // lets the screen go dark again when released
 
+function letScreenSleep() {
+  awake?.release();
+}
+
 async function keepAwake() {
   if (awake && !awake.released) return;
   try {
@@ -345,10 +411,12 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     pad.letGo();
     keys.releaseAll();
-  } else if (screenName !== "menu") {
-    keepAwake();
+  } else {
+    lookNow();
+    if (ready && screenName !== "menu") keepAwake();
   }
 });
+window.addEventListener("online", lookNow);
 
 // iPhones lay the keyboard over the page instead of making room for it.
 visualViewport?.addEventListener("resize", () => {
@@ -397,7 +465,7 @@ const scanner = createScanner(
   },
   pairWith,
 );
-$("disconnect").addEventListener("click", disconnect);
+$("disconnect").addEventListener("click", () => pause());
 for (const button of document.querySelectorAll(".scan")) {
   button.addEventListener("click", scanner.open);
 }
@@ -436,7 +504,6 @@ const [{ type: arrival } = {}] = performance.getEntriesByType("navigation");
 const scannedNow = parsePairing(location.hash) && arrival === "navigate" && !document.wasDiscarded;
 if (pairing && store.get("palmpad-paused") && !scannedNow) showPaused();
 else {
-  store.set("palmpad-paused", false);
-  setStatus("connecting", "Connecting");
+  startLooking("Connecting");
   connect();
 }

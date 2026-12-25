@@ -291,3 +291,27 @@ touches before the rest of the system (`setMotionEventSources`). Not tried on a 
 needs a permission with a frightening warning, makes the rest of the phone deaf while it is
 on, and doesn't exist on iPhones. Sumit decided to stay with the web page: nothing to install
 is worth more. The phone's settings can turn its gesture off.
+
+## 23. Short gaps stay quiet, long ones get help (25 December 2026)
+
+Whenever a phone woke up, a full screen said "Looking for your laptop" and offered to scan the
+code, although the connection was back 0.4 s later. People would have scanned for nothing.
+
+Now a gap has two parts. For 5 seconds (`HELP_AFTER_MS`) the screen only gets darker, with
+"Reconnecting to" and the laptop's name, and even that waits 0.35 s, so waking up shows
+nothing at all. Then "Can't find" the laptop, with what to do on it, and "Scan code" and
+"Stop looking" as equals. The phone keeps trying, but lets its screen go dark.
+
+Measured in Chromium, suspending the whole browser to imitate sleep:
+
+| | Works again after | Messages before | Messages now |
+|---|---|---|---|
+| Phone slept 6 to 14 s | 0.4 s | "Looking for your laptop", "Scan code" | None |
+| PalmPad started again on the laptop | 0.6 to 0.8 s | The same | "Reconnecting to", then help |
+
+"Stop looking" is remembered like "Disconnect" (21). When another phone took over, nothing
+tries again by itself, or two phones would keep pushing each other out.
+
+A list of several laptops with their state was considered. Asking works: a paired laptop
+answers in a few milliseconds without being taken over. Sumit left it out, because most people
+use one laptop and the menu should stay simple.

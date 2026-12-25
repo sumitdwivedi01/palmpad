@@ -66,7 +66,7 @@ What your system asks the first time:
 
 ## If something doesn't work
 
-- **The phone keeps looking for the laptop.** Check that both are on the same network, and
+- **The phone can't find the laptop.** Check that `palmpad` is running, that both are on the same network, and
   that a firewall lets UDP port 47800 in (TCP with `--local`). Some guest networks keep
   devices apart; the phone's hotspot always works. Then try `palmpad --local`.
 - **Three-finger swipes take a screenshot or split the phone's screen** (Xiaomi, OnePlus,

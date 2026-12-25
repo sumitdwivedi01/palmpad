@@ -26,19 +26,22 @@ the laptop program.
 | One to four fingers and taps with a resting palm, and swipes the phone interrupts | Sumit tried the live page on 25 December 2026 with the palm down: works. Nothing said about interrupted swipes or four fingers | In Chromium with real multi-touch, against a pretend laptop: 84 different hands |
 | Scanning the code inside PalmPad | Yes, by Sumit, on the live page, 25 December 2026. Tablets and light terminals not yet | In Chromium with a filmed terminal as camera and another reader: dark, light and tilted codes, changing laptops, wrong and fake codes, no permission, closing, laptops |
 | Disconnecting, staying disconnected, connecting again | **Not yet** | In Chromium against a pretend laptop, with reloads, new links and a finger still down |
+| Reconnecting after sleep, restarts and long gaps, "Stop looking" | **Not yet** | In Chromium against a pretend laptop, 18 checks, with the browser suspended to imitate sleep |
 | Four-finger gestures, brightness and media keys | Not yet | Only their recognition |
 | iPhone | Not yet | No |
 
 ## Try next, with a real phone
 
-1. Disconnect, lock the phone for a while and open PalmPad again: still disconnected? Then
+1. Lock and unlock the phone while connected: does any message appear? Stop PalmPad on the
+   laptop and start it again.
+2. Disconnect, lock the phone for a while and open PalmPad again: still disconnected? Then
    connect again. Scan a code on a light terminal, and with a tablet.
-2. Swipe with three and four fingers: is 3 cm right? If not, change `SWIPE_GAIN` in
+3. Swipe with three and four fingers: is 3 cm right? If not, change `SWIPE_GAIN` in
    `contacts.js`. Also try with the phone's own three-finger screenshot turned on and off.
-3. Linux: update, then use the keyboard and phone typing for a while.
-4. Windows 11 laptop: install, answer the network question with both boxes ticked, try
+4. Linux: update, then use the keyboard and phone typing for a while.
+5. Windows 11 laptop: install, answer the network question with both boxes ticked, try
    scrolling, pinching and three-finger swipes.
-5. Mac: install, allow Terminal under Accessibility, try the same.
+6. Mac: install, allow Terminal under Accessibility, try the same.
 
 Write down what feels wrong, with the system and phone model, under "Known problems".
 
@@ -64,8 +67,8 @@ Limits that are by design are in [product.md](product.md#known-limits).
 - **Emoji and other scripts on KDE without an input method.** No good way found yet.
 - **iPhone:** find out how well it works with the palm rest. Then a library for reading
   codes would be worth it, because an installed iPhone app doesn't share the browser's memory.
-- **Several laptops.** Scanning a second one replaces the first. The page could remember
-  them and offer a choice.
+- **Several laptops.** Scanning a second one replaces the first. Possible, but left out for now,
+  see [decision 23](decisions.md#23-short-gaps-stay-quiet-long-ones-get-help-25-december-2026).
 - **Licence.** The code is public but has none, so others may read it, not reuse it. Sumit
   has to choose.
 
@@ -83,3 +86,4 @@ Limits that are by design are in [product.md](product.md#known-limits).
 | 25 December 2026 | Sumit used it with Windows and a Mac and says it works well there. But with the palm down, fingers weren't recognised: a palm reaching over the rest now no longer counts as a finger. "3 fingers" button and hint removed |
 | 25 December 2026 | "Scan code" inside PalmPad, with a message on laptops |
 | 25 December 2026 | The menu names the connected laptop and has "Disconnect" |
+| 25 December 2026 | Reconnecting is quiet at first and helps later; "Stop looking" |

@@ -429,6 +429,16 @@ input:focus-visible {
     animation: arrive 180ms ease-out;
   }
 
+  #cover .looking::before {
+    animation: breathe 1.4s ease-in-out infinite alternate;
+  }
+
+  @keyframes breathe {
+    to {
+      opacity: 0.2;
+    }
+  }
+
   @keyframes arrive {
     from {
       opacity: 0;
@@ -529,7 +539,9 @@ input:focus-visible {
 }
 
 #cover h2 {
+  max-width: 100%;
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: 24px;
   font-weight: 600;
   text-wrap: balance;
@@ -549,6 +561,54 @@ input:focus-visible {
   background: var(--accent);
   color: #201305;
   font-weight: 600;
+}
+
+#cover-help ol {
+  display: grid;
+  gap: 10px;
+  max-width: 34ch;
+  margin: 0 0 18px;
+  padding-left: 1.4em;
+  text-align: left;
+  line-height: 1.45;
+}
+
+#cover-help code {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--pad);
+  color: var(--accent);
+}
+
+#cover .looking::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* For short gaps. It waits a moment, because many are over before anybody notices. */
+#cover.calm {
+  background: rgb(11 13 16 / 0.72);
+  animation: appear 200ms 350ms both;
+}
+
+#cover.calm h2 {
+  padding: 12px 20px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--pad);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 
 /* The less likely one of two */
